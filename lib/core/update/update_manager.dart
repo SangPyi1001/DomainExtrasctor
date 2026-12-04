@@ -8,7 +8,8 @@ import 'apk_installer.dart';
 import 'apk_verifier.dart';
 import 'app_version.dart';
 import 'checksum.dart';
-import 'github_api.dart';
+import 'manifest_client.dart';
+import 'update_manifest.dart';
 
 /// High-level phases of the OTA update flow (drives the UI state).
 enum UpdatePhase {
@@ -23,21 +24,22 @@ enum UpdatePhase {
 
 /// Central coordinator for the OTA update workflow.
 ///
-/// Notifies listeners as the phase progresses. Keeps the downloaded APK path,
-/// download progress (0..1), and any error message in memory.
+/// Checks a public `update.json` manifest (GitHub Raw), compares the manifest's
+/// versionCode with the installed app's, downloads the APK with progress, then
+/// verifies SHA-256 + native APK metadata/signing before installation.
 class UpdateManager extends ChangeNotifier {
   UpdateManager({
-    GitHubApi? api,
+    ManifestClient? client,
     ApkInstaller? installer,
     ApkVerifier? verifier,
     String expectedPackageName = 'com.sangpyi.domainextractor',
-  }) : _api = api ?? GitHubApi(),
+  }) : _client = client ?? ManifestClient(),
        _installer = installer ?? ApkInstaller(),
        _verifier = verifier ?? ApkVerifier(),
        // ignore: prefer_initializing_formals
        _expectedPackageName = expectedPackageName;
 
-  final GitHubApi _api;
+  final ManifestClient _client;
   final ApkInstaller _installer;
   final ApkVerifier _verifier;
   final String _expectedPackageName;
@@ -48,8 +50,8 @@ class UpdateManager extends ChangeNotifier {
   InstalledInfo? _installed;
   InstalledInfo? get installed => _installed;
 
-  ReleaseInfo? _release;
-  ReleaseInfo? get release => _release;
+  UpdateManifest? _manifest;
+  UpdateManifest? get manifest => _manifest;
 
   double _progress = 0;
   double get progress => _progress;
@@ -70,35 +72,19 @@ class UpdateManager extends ChangeNotifier {
     _installed ??= await InstalledInfo.load();
   }
 
-  /// Checks GitHub for the latest release and updates the phase accordingly.
+  /// Fetches the manifest and decides whether an update is available.
   Future<void> checkForUpdates() async {
     _setPhase(UpdatePhase.checking);
     _error = null;
 
     try {
       await loadInstalledInfo();
-      final ReleaseInfo? release = await _api.latestRelease();
+      final UpdateManifest manifest = await _client.fetch();
       _lastChecked = DateTime.now();
+      _manifest = manifest;
 
-      if (release == null) {
-        _release = null;
-        _setPhase(UpdatePhase.upToDate);
-        return;
-      }
-
-      _release = release;
-
-      final ReleaseAsset? apk = release.apkAsset;
-      if (apk == null || apk.downloadUrl.isEmpty) {
-        _error = 'No downloadable APK asset found for this release.';
-        _setPhase(UpdatePhase.upToDate);
-        return;
-      }
-
-      final AppVersion remote = AppVersion.parse(release.tagName);
-      final AppVersion current = _installed!.parsedVersion;
-
-      if (remote > current) {
+      final int installedCode = _installed?.parsedBuildNumber ?? 0;
+      if (manifest.isNewerThan(installedCode)) {
         _setPhase(UpdatePhase.updateAvailable);
       } else {
         _setPhase(UpdatePhase.upToDate);
@@ -115,9 +101,8 @@ class UpdateManager extends ChangeNotifier {
 
   /// Downloads and verifies the APK, transitioning to [UpdatePhase.readyToInstall].
   Future<void> download() async {
-    final ReleaseInfo? release = _release;
-    final ReleaseAsset? apk = release?.apkAsset;
-    if (apk == null) return;
+    final UpdateManifest? manifest = _manifest;
+    if (manifest == null) return;
 
     _setPhase(UpdatePhase.downloading);
     _error = null;
@@ -125,26 +110,28 @@ class UpdateManager extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final List<int> bytes = await _api.download(
-        apk.downloadUrl,
+      final List<int> bytes = await _client.download(
+        manifest.apkUrl,
         onProgress: (double value) {
           _progress = value;
           notifyListeners();
         },
       );
 
-      // Integrity check: SHA-256 against the published checksums file.
-      await _verifyIntegrity(release!, apk, bytes);
+      // Integrity: SHA-256 must match the manifest value.
+      if (!Checksum.verify(bytes, manifest.sha256)) {
+        throw const UpdateException(
+          'APK checksum verification failed. The download may be corrupted.',
+        );
+      }
 
       final Directory dir = await getApplicationDocumentsDirectory();
-      final String fileName = 'domain_extractor_update.apk';
-      final String path = p.join(dir.path, fileName);
+      final String path = p.join(dir.path, 'domain_extractor_update.apk');
       final File file = File(path);
       await file.writeAsBytes(bytes, flush: true);
 
-      // Security: verify the APK's package id, build number, and signing
-      // certificate via Android before allowing installation.
-      await _verifyApkMetadata(path);
+      // Security: verify APK package id, newer versionCode, and signing cert.
+      await _verifyApkMetadata(path, manifest.versionCode);
 
       _apkPath = path;
       _setPhase(UpdatePhase.readyToInstall);
@@ -154,51 +141,9 @@ class UpdateManager extends ChangeNotifier {
     }
   }
 
-  /// Verifies the downloaded APK's SHA-256 against the release's checksums
-  /// file (when present). Returns normally on success, throws [UpdateException]
-  /// on mismatch.
-  Future<void> _verifyIntegrity(
-    ReleaseInfo release,
-    ReleaseAsset apk,
-    List<int> bytes,
-  ) async {
-    final ReleaseAsset? checksum = release.checksumAsset;
-    if (checksum == null || checksum.downloadUrl.isEmpty) {
-      // No published checksum; still require a non-empty valid APK but
-      // cannot verify a digest.
-      if (bytes.isEmpty) {
-        throw const UpdateException('Downloaded APK is empty.');
-      }
-      return;
-    }
-
-    final List<int> checksumBytes = await _api.download(checksum.downloadUrl);
-    final Map<String, String> byName = Checksum.parseByFileName(
-      String.fromCharCodes(checksumBytes),
-    );
-
-    final String? expected = byName[apk.name];
-    if (expected == null) {
-      // Fallback: search for any digest resembling this APK.
-      for (final MapEntry<String, String> e in byName.entries) {
-        if (e.key.toLowerCase().contains(apk.name.toLowerCase()) ||
-            e.key.toLowerCase().endsWith('.apk')) {
-          if (Checksum.verify(bytes, e.value)) return;
-        }
-      }
-      throw const UpdateException('No matching checksum for the APK.');
-    }
-
-    if (!Checksum.verify(bytes, expected)) {
-      throw const UpdateException(
-        'APK checksum verification failed. The download may be corrupted.',
-      );
-    }
-  }
-
   /// Verifies the downloaded APK's package id, version, and signing
   /// certificate before installation. Throws [UpdateException] on failure.
-  Future<void> _verifyApkMetadata(String path) async {
+  Future<void> _verifyApkMetadata(String path, int manifestVersionCode) async {
     final ApkMetadata? meta;
     try {
       meta = await _verifier.readMetadata(path);
@@ -208,16 +153,23 @@ class UpdateManager extends ChangeNotifier {
     // Non-Android platforms return null; skip native verification there.
     if (meta == null) return;
 
-    final InstalledInfo? installed = _installed;
+    final int installedCode = _installed?.parsedBuildNumber ?? 0;
     final ApkVerificationResult result = ApkVerificationResult.validate(
       apk: meta,
       expectedPackageName: _expectedPackageName,
-      installedVersionCode: installed?.parsedBuildNumber ?? 0,
+      installedVersionCode: installedCode,
       signatureMatches: meta.signatureMatches,
     );
     if (!result.isValid) {
       throw UpdateException(
         result.reason ?? 'The downloaded update failed verification.',
+      );
+    }
+
+    // Ensure the APK actually matches the version advertised in the manifest.
+    if (meta.versionCode != manifestVersionCode) {
+      throw const UpdateException(
+        'The downloaded APK version does not match the update manifest.',
       );
     }
   }
@@ -239,7 +191,7 @@ class UpdateManager extends ChangeNotifier {
     _progress = 0;
     _error = null;
     _apkPath = null;
-    _release = null;
+    _manifest = null;
     notifyListeners();
   }
 

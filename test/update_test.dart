@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:domainextractor/core/update/apk_verifier.dart';
 import 'package:domainextractor/core/update/app_version.dart';
 import 'package:domainextractor/core/update/checksum.dart';
+import 'package:domainextractor/core/update/update_manifest.dart';
 
 void main() {
   group('AppVersion', () {
@@ -146,6 +147,60 @@ void main() {
       expect(m.packageName, 'com.sangpyi.domainextractor');
       expect(m.versionCode, 5);
       expect(m.signatureMatches, isTrue);
+    });
+  });
+
+  group('UpdateManifest.parse', () {
+    const String goodSha =
+        '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+    const String goodJson =
+        '{"versionName":"1.0.1","versionCode":2,'
+        '"releaseNotes":"Fixes",'
+        '"apkUrl":"https://github.com/x/y/releases/latest/download/DomainExtractor.apk",'
+        '"sha256":"$goodSha"}';
+
+    test('parses a valid manifest', () {
+      final UpdateManifest m = UpdateManifest.parse(goodJson);
+      expect(m.versionName, '1.0.1');
+      expect(m.versionCode, 2);
+      expect(m.releaseNotes, 'Fixes');
+      expect(m.sha256, goodSha);
+      expect(m.apkUrl.startsWith('https://'), isTrue);
+    });
+
+    test('isNewerThan compares versionCode', () {
+      final UpdateManifest m = UpdateManifest.parse(goodJson);
+      expect(m.isNewerThan(1), isTrue);
+      expect(m.isNewerThan(2), isFalse);
+      expect(m.isNewerThan(3), isFalse);
+    });
+
+    test('rejects invalid JSON', () {
+      expect(
+        () => UpdateManifest.parse('not json'),
+        throwsA(isA<UpdateException>()),
+      );
+    });
+
+    test('rejects missing fields', () {
+      expect(
+        () => UpdateManifest.parse('{"versionName":"1.0.1"}'),
+        throwsA(isA<UpdateException>()),
+      );
+    });
+
+    test('rejects non-HTTPS apkUrl', () {
+      final String bad =
+          '{"versionName":"1.0.1","versionCode":2,'
+          '"apkUrl":"http://example.com/a.apk","sha256":"$goodSha"}';
+      expect(() => UpdateManifest.parse(bad), throwsA(isA<UpdateException>()));
+    });
+
+    test('rejects malformed sha256', () {
+      final String bad =
+          '{"versionName":"1.0.1","versionCode":2,'
+          '"apkUrl":"https://example.com/a.apk","sha256":"abc"}';
+      expect(() => UpdateManifest.parse(bad), throwsA(isA<UpdateException>()));
     });
   });
 }

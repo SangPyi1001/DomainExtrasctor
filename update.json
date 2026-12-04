@@ -1,0 +1,7 @@
+{
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "releaseNotes": "Initial public release of Domain Extractor.\n\n- Extract URLs and domains from .txt and .py files and folders.\n- Recursive scanning, de-duplication, search, and filtering.\n- Copy and export results to TXT/CSV.\n- Dark, Light, and System themes.",
+  "apkUrl": "https://github.com/SangPyi1001/DomainExtrasctor/releases/latest/download/DomainExtractor.apk",
+  "sha256": "0fcaf5640927a006a192975756ea012c4693ec9e5d58a7b7d02876be1ca3463c"
+}

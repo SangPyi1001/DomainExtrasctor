@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/update/app_version.dart';
-import '../../../core/update/github_api.dart';
 import '../../../core/update/update_manager.dart';
+import '../../../core/update/update_manifest.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/gradient_button.dart';
 
@@ -114,8 +114,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
   }
 
   Widget _buildAvailable(BuildContext context) {
-    final ReleaseInfo? r = widget.manager.release;
-    final ReleaseAsset? apk = r?.apkAsset;
+    final UpdateManifest? m = widget.manager.manifest;
     return GlassCard(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -125,25 +124,23 @@ class _UpdateScreenState extends State<UpdateScreen> {
             'Update Available',
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          if (r != null) ...<Widget>[
+          if (m != null) ...<Widget>[
             const SizedBox(height: 4),
             Text(
-              'Latest: ${r.tagName}',
+              'Latest: ${m.versionName}',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
-            if (apk != null)
-              Text(
-                'Size: ${_formatBytes(apk.size)}',
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            if (r.body.isNotEmpty) ...<Widget>[
+            if (m.releaseNotes.isNotEmpty) ...<Widget>[
               const SizedBox(height: 12),
               Text(
                 'Release notes',
                 style: Theme.of(context).textTheme.labelLarge,
               ),
               const SizedBox(height: 4),
-              Text(r.body, style: Theme.of(context).textTheme.bodyMedium),
+              Text(
+                m.releaseNotes,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             ],
           ],
           const SizedBox(height: 20),
@@ -244,18 +241,6 @@ class _UpdateScreenState extends State<UpdateScreen> {
         ),
       ),
     );
-  }
-
-  String _formatBytes(int bytes) {
-    if (bytes <= 0) return 'unknown size';
-    const List<String> units = <String>['B', 'KB', 'MB', 'GB'];
-    double value = bytes.toDouble();
-    int i = 0;
-    while (value >= 1024 && i < units.length - 1) {
-      value /= 1024;
-      i++;
-    }
-    return '${value.toStringAsFixed(1)} ${units[i]}';
   }
 }
 
