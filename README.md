@@ -1,17 +1,26 @@
-# domainextractor
+# Domain Extractor
 
-A new Flutter project.
+A Flutter Android application that extracts URLs and domain names from local `.txt` and `.py` files and folders.
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+- Select individual files, multiple files, or entire folders.
+- Recursively scan folders for `.txt` and `.py` files.
+- Extract `http://` and `https://` URLs with subdomains, ports, paths, query parameters, and fragments.
+- Extract bare domain names (including multi-level public suffixes).
+- De-duplicate URLs and domains (case-insensitive with safe normalization).
+- Search and filter results (All / URLs / Domains).
+- Copy individual results, visible results, all URLs, or all domains.
+- Export results to TXT or CSV with selectable scope.
+- Dark, Light, and System theme support.
 
-A few resources to get you started if this is your first Flutter project:
+## Built With
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- Flutter 3.50.1 / Dart 3.14.0
+- Material 3 (`material_ui`)
+- `file_picker`, `share_plus`, `shared_preferences`
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Package
+
+- Package ID: `com.sangpyi.domainextractor`
+- App name: Domain Extractor
