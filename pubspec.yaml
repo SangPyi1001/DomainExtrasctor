@@ -1,0 +1,55 @@
+name: domainextractor
+description: "URL and Domain Scanner"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Official Flutter Material UI library (Material 3 widgets).
+  material_ui: ^1.12.0
+
+  # iOS-style icons.
+  cupertino_icons: ^1.0.8
+
+  # File & folder selection (single, multiple, and directory picking).
+  file_picker: ^8.3.5
+
+  # Cross-platform path handling for building file lists and walking folders.
+  path: ^1.9.0
+
+  # Sharing/exporting generated TXT and CSV files via the OS share sheet.
+  share_plus: ^11.1.0
+
+  # Persisting app preferences (e.g. selected theme).
+  shared_preferences: ^2.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+# Pin flutter_plugin_android_lifecycle to the version file_picker 8.3.7 was
+# built against. Newer 2.0.x releases require compileSdk 36, which conflicts
+# with file_picker 8.3.7's compileSdk 34 and breaks the Android build.
+dependency_overrides:
+  flutter_plugin_android_lifecycle: 2.0.22
+
+flutter:
+  uses-material-design: true
+
+# Launcher icon generation (Android). Run: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/app_icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#0A0E21"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
