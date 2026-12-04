@@ -1,7 +1,7 @@
 {
-  "versionName": "1.0.1",
-  "versionCode": 2,
-  "releaseNotes": "Domain Extractor v1.0.1.\n\n- Improved OTA update checking with a public update manifest.\n- Includes the latest stability and reliability improvements.",
+  "versionName": "1.0.2",
+  "versionCode": 3,
+  "releaseNotes": "Domain Extractor v1.0.2.\n\n- Improved OTA update version checking.\n- Added automated tests for version comparison.\n- Stability and reliability improvements.",
   "apkUrl": "https://github.com/SangPyi1001/DomainExtrasctor/releases/latest/download/app-release.apk",
-  "sha256": "51bee8c80aed4107d58b857c18596d83d5e3abd5dbcc5d0b38a322bbf8f43838"
+  "sha256": "191cbbca5772ecec19c878bd5d514b637bc2f04343461756a24903ddf77c98ce"
 }
