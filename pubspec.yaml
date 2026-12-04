@@ -28,6 +28,10 @@ dependencies:
 
   # Persisting app preferences (e.g. selected theme).
   shared_preferences: ^2.3.3
+  http: ^1.6.0
+  crypto: ^3.0.8
+  path_provider: ^2.1.6
+  package_info_plus: ^9.0.1
 
 dev_dependencies:
   flutter_test:

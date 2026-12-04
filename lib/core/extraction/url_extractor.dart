@@ -81,13 +81,15 @@ class UrlExtractor {
       final int trailingTrimmed = raw.length - cleaned.length;
       final int urlEnd = match.end - trailingTrimmed;
 
-      results.add(UrlMatch(
-        value: cleaned,
-        start: match.start,
-        end: urlEnd,
-        hostStart: hostStart,
-        hostEnd: hostEnd,
-      ));
+      results.add(
+        UrlMatch(
+          value: cleaned,
+          start: match.start,
+          end: urlEnd,
+          hostStart: hostStart,
+          hostEnd: hostEnd,
+        ),
+      );
     }
 
     return results;
@@ -108,7 +110,9 @@ class UrlExtractor {
     while (end > 0) {
       final int code = url.codeUnitAt(end - 1);
       final bool isProtectedBracket =
-          protectHostBracket && code == 0x5D /* ] */ && end == hostEndOffsetInMatch;
+          protectHostBracket &&
+          code == 0x5D /* ] */ &&
+          end == hostEndOffsetInMatch;
       if (isProtectedBracket) {
         break; // The ']' is the IPv6 host's own closing bracket — keep it.
       }

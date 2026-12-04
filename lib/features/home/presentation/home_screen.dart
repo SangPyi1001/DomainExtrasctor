@@ -53,9 +53,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _showMessage(String message, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _handleStartScan() async {
@@ -64,8 +63,9 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _isScanning = true);
 
     try {
-      final ExtractionResult result =
-          await _engine.extract(_controller.sources);
+      final ExtractionResult result = await _engine.extract(
+        _controller.sources,
+      );
 
       if (!mounted) return;
 
@@ -80,11 +80,14 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
       final int uniqueUrls = unique.where((UniqueResult r) => r.isUrl).length;
-      final int uniqueDomains = unique.where((UniqueResult r) => r.isDomain).length;
+      final int uniqueDomains = unique
+          .where((UniqueResult r) => r.isDomain)
+          .length;
       final int duplicatesRemoved = result.items.length - unique.length;
 
       final int issues = result.issues.length;
-      final String summary = 'Found $uniqueUrls URLs and $uniqueDomains domains '
+      final String summary =
+          'Found $uniqueUrls URLs and $uniqueDomains domains '
           '($duplicatesRemoved duplicates removed) across '
           '${result.filesScanned} files'
           '${issues > 0 ? ' ($issues issue${issues == 1 ? '' : 's'})' : ''}.';

@@ -30,11 +30,7 @@ class FormatService {
     final List<List<String>> rows = <List<String>>[
       header,
       for (final UniqueResult r in results)
-        <String>[
-          r.isUrl ? 'URL' : 'Domain',
-          r.value,
-          r.allSources.join('; '),
-        ],
+        <String>[r.isUrl ? 'URL' : 'Domain', r.value, r.allSources.join('; ')],
     ];
 
     final StringBuffer sb = StringBuffer();
@@ -48,7 +44,8 @@ class FormatService {
   /// comma, double quote, or newline are wrapped in quotes and any inner
   /// double quotes are doubled.
   String _escapeCsvField(String field) {
-    final bool needsQuotes = field.contains(',') ||
+    final bool needsQuotes =
+        field.contains(',') ||
         field.contains('"') ||
         field.contains('\n') ||
         field.contains('\r');

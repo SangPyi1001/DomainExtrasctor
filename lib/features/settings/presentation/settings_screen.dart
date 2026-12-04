@@ -2,17 +2,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/update/update_manager.dart';
 import '../../../shared/state/theme_controller.dart';
+import '../../update/presentation/update_screen.dart';
 import 'widgets/settings_group.dart';
 
 /// The app settings screen.
 ///
-/// Provides appearance (theme) selection and app information. Theme selection
-/// persists across restarts via [ThemeController].
+/// Provides appearance (theme) selection, app information, and a manual
+/// check-for-updates entry point.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.themeController});
+  const SettingsScreen({
+    super.key,
+    required this.themeController,
+    required this.updateManager,
+  });
 
   final ThemeController themeController;
+  final UpdateManager updateManager;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +67,28 @@ class SettingsScreen extends StatelessWidget {
                       value: ThemeMode.dark,
                       selected: themeController.mode == ThemeMode.dark,
                       onTap: () => themeController.setMode(ThemeMode.dark),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                SettingsGroup(
+                  title: 'Updates',
+                  children: <Widget>[
+                    ListTile(
+                      leading: const Icon(
+                        Icons.system_update_rounded,
+                        size: 22,
+                      ),
+                      title: const Text('Check for Updates'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (BuildContext context) =>
+                                UpdateScreen(manager: updateManager),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

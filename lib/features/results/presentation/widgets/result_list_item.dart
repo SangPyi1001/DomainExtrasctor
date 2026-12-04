@@ -7,11 +7,7 @@ import '../../../../shared/widgets/glass_card.dart';
 /// A single result row showing the value, type badge, source information, and
 /// a copy action.
 class ResultListItem extends StatelessWidget {
-  const ResultListItem({
-    super.key,
-    required this.result,
-    required this.onCopy,
-  });
+  const ResultListItem({super.key, required this.result, required this.onCopy});
 
   final UniqueResult result;
   final VoidCallback onCopy;
@@ -46,17 +42,17 @@ class ResultListItem extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     result.value,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          height: 1.3,
-                        ),
+                    style: Theme.of(context).textTheme.bodyLarge
+                        ?.copyWith(fontWeight: FontWeight.w500, height: 1.3),
                   ),
                   const SizedBox(height: 6),
                   Row(
                     children: <Widget>[
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: accent.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),

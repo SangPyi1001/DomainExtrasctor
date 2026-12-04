@@ -97,8 +97,9 @@ class ScanSourceController extends ChangeNotifier {
   /// Picks a single folder and adds it to the selection (if not already present).
   Future<SelectionResult> pickFolder() async {
     try {
-      final String? directory =
-          await FilePicker.platform.getDirectoryPath(dialogTitle: 'Select Folder');
+      final String? directory = await FilePicker.platform.getDirectoryPath(
+        dialogTitle: 'Select Folder',
+      );
 
       if (directory == null || directory.trim().isEmpty) {
         return const SelectionCancelled();

@@ -10,32 +10,39 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
-  /// The app's light theme.
-  static ThemeData get light {
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.neonCyan,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: const Color(0xFF008B9A),
-      onPrimary: Colors.white,
-      secondary: AppColors.violetAccent,
-    );
+  /// The app's light theme (computed once for performance — `ColorScheme.fromSeed`
+  /// is expensive, so we cache the result instead of rebuilding per access).
+  static final ThemeData light = _buildLight();
+
+  /// The app's dark theme (also cached).
+  static final ThemeData dark = _buildDark();
+
+  static ThemeData _buildLight() {
+    final ColorScheme scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.neonCyan,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: const Color(0xFF008B9A),
+          onPrimary: Colors.white,
+          secondary: AppColors.violetAccent,
+        );
 
     return _base(scheme);
   }
 
-  /// The app's dark theme.
-  static ThemeData get dark {
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.neonCyan,
-      brightness: Brightness.dark,
-    ).copyWith(
-      primary: AppColors.neonCyan,
-      onPrimary: AppColors.navyDark,
-      secondary: AppColors.violetAccent,
-      surface: AppColors.navySurface,
-      onSurface: AppColors.textPrimary,
-    );
+  static ThemeData _buildDark() {
+    final ColorScheme scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.neonCyan,
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: AppColors.neonCyan,
+          onPrimary: AppColors.navyDark,
+          secondary: AppColors.violetAccent,
+          surface: AppColors.navySurface,
+          onSurface: AppColors.textPrimary,
+        );
 
     return _base(scheme);
   }
@@ -46,10 +53,14 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: isDark ? AppColors.navyDark : const Color(0xFFF4F6FB),
+      scaffoldBackgroundColor: isDark
+          ? AppColors.navyDark
+          : const Color(0xFFF4F6FB),
       appBarTheme: AppBarTheme(
         backgroundColor: isDark ? AppColors.navyDark : Colors.white,
-        foregroundColor: isDark ? AppColors.textPrimary : const Color(0xFF1A1A2E),
+        foregroundColor: isDark
+            ? AppColors.textPrimary
+            : const Color(0xFF1A1A2E),
         elevation: 0,
         centerTitle: false,
         surfaceTintColor: Colors.transparent,
@@ -58,9 +69,7 @@ class AppTheme {
         color: isDark ? AppColors.navyCard : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       textTheme: _textTheme(isDark),
       navigationBarTheme: NavigationBarThemeData(
@@ -85,10 +94,12 @@ class AppTheme {
   }
 
   static TextTheme _textTheme(bool isDark) {
-    final Color primary =
-        isDark ? AppColors.textPrimary : const Color(0xFF1A1A2E);
-    final Color secondary =
-        isDark ? AppColors.textSecondary : const Color(0xFF5A607A);
+    final Color primary = isDark
+        ? AppColors.textPrimary
+        : const Color(0xFF1A1A2E);
+    final Color secondary = isDark
+        ? AppColors.textSecondary
+        : const Color(0xFF5A607A);
 
     return TextTheme(
       headlineLarge: TextStyle(

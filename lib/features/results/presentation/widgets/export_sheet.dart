@@ -26,7 +26,10 @@ class _ExportSheetState extends State<ExportSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Export Results', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Export Results',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 4),
             Text(
               'Choose what to export and the file format.',
@@ -38,13 +41,15 @@ class _ExportSheetState extends State<ExportSheet> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _scopes.map((ExportScope s) {
-                return ChoiceChip(
-                  label: Text(_scopeLabel(s)),
-                  selected: _scope == s,
-                  onSelected: (_) => setState(() => _scope = s),
-                );
-              }).toList(growable: false),
+              children: _scopes
+                  .map((ExportScope s) {
+                    return ChoiceChip(
+                      label: Text(_scopeLabel(s)),
+                      selected: _scope == s,
+                      onSelected: (_) => setState(() => _scope = s),
+                    );
+                  })
+                  .toList(growable: false),
             ),
             const SizedBox(height: 20),
             Text('Format', style: Theme.of(context).textTheme.labelMedium),
@@ -66,9 +71,8 @@ class _ExportSheetState extends State<ExportSheet> {
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: () {
-                  Navigator.of(context).pop(
-                    ExportSelection(scope: _scope, format: _format),
-                  );
+                  Navigator.of(context)
+                      .pop(ExportSelection(scope: _scope, format: _format));
                 },
                 icon: const Icon(Icons.ios_share_rounded),
                 label: const Text('Export'),

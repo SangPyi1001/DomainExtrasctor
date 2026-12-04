@@ -20,7 +20,7 @@ class SystemClipboardWriter implements ClipboardWriter {
 /// Kept free of UI concerns so it can be unit-tested with a mock writer.
 class ClipboardService {
   const ClipboardService({ClipboardWriter? writer})
-      : _writer = writer ?? const SystemClipboardWriter();
+    : _writer = writer ?? const SystemClipboardWriter();
 
   final ClipboardWriter _writer;
 

@@ -5,12 +5,17 @@ import 'package:domainextractor/core/extraction/filter_service.dart';
 import 'package:domainextractor/core/extraction/scan_models.dart';
 import 'package:domainextractor/core/extraction/unique_result.dart';
 
-ExtractedItem url(String value, [String source = 'a.txt']) =>
-    ExtractedItem(value: value, type: ExtractedItemType.url, sourceFile: source);
+ExtractedItem url(String value, [String source = 'a.txt']) => ExtractedItem(
+  value: value,
+  type: ExtractedItemType.url,
+  sourceFile: source,
+);
 
-ExtractedItem domain(String value, [String source = 'a.txt']) =>
-    ExtractedItem(
-        value: value, type: ExtractedItemType.domain, sourceFile: source);
+ExtractedItem domain(String value, [String source = 'a.txt']) => ExtractedItem(
+  value: value,
+  type: ExtractedItemType.domain,
+  sourceFile: source,
+);
 
 void main() {
   const DedupService dedup = DedupService();
@@ -42,7 +47,10 @@ void main() {
         url('http://example.com'),
         url('http://example.com:80'),
       ]);
-      expect(results, hasLength(2)); // https pair collapses, http pair collapses
+      expect(
+        results,
+        hasLength(2),
+      ); // https pair collapses, http pair collapses
     });
 
     test('non-default ports remain distinct', () {
@@ -163,7 +171,10 @@ void main() {
         url('https://example.com', 'c.txt'),
       ]);
       expect(results, hasLength(1));
-      expect(results.first.allSources, containsAll(<String>['a.txt', 'b.txt', 'c.txt']));
+      expect(
+        results.first.allSources,
+        containsAll(<String>['a.txt', 'b.txt', 'c.txt']),
+      );
       expect(results.first.primarySource, 'a.txt');
     });
 
@@ -183,8 +194,10 @@ void main() {
         url('https://second.com'),
         url('https://first.com'),
       ]);
-      expect(again.map((UniqueResult r) => r.value).toList(),
-          results.map((UniqueResult r) => r.value).toList());
+      expect(
+        again.map((UniqueResult r) => r.value).toList(),
+        results.map((UniqueResult r) => r.value).toList(),
+      );
     });
   });
 
@@ -202,15 +215,19 @@ void main() {
     });
 
     test('URLs returns URLs only', () {
-      final List<UniqueResult> urls =
-          filterService.filter(all, ResultFilter.urls);
+      final List<UniqueResult> urls = filterService.filter(
+        all,
+        ResultFilter.urls,
+      );
       expect(urls, hasLength(2));
       expect(urls.every((UniqueResult r) => r.isUrl), isTrue);
     });
 
     test('Domains returns domains only', () {
-      final List<UniqueResult> domains =
-          filterService.filter(all, ResultFilter.domains);
+      final List<UniqueResult> domains = filterService.filter(
+        all,
+        ResultFilter.domains,
+      );
       expect(domains, hasLength(2));
       expect(domains.every((UniqueResult r) => r.isDomain), isTrue);
     });
@@ -223,8 +240,10 @@ void main() {
     });
 
     test('empty input returns empty output', () {
-      expect(filterService.filter(const <UniqueResult>[], ResultFilter.all),
-          isEmpty);
+      expect(
+        filterService.filter(const <UniqueResult>[], ResultFilter.all),
+        isEmpty,
+      );
     });
   });
 }

@@ -42,15 +42,18 @@ class _ResultsScreenState extends State<ResultsScreen> {
         listenable: widget.controller,
         builder: (BuildContext context, Widget? child) {
           final List<UniqueResult> all = widget.controller.results;
-          final List<UniqueResult> filtered =
-              _filterService.filter(all, _filter);
-          final List<UniqueResult> visible =
-              _searchService.search(filtered, _query);
+          final List<UniqueResult> filtered = _filterService.filter(
+            all,
+            _filter,
+          );
+          final List<UniqueResult> visible = _searchService.search(
+            filtered,
+            _query,
+          );
 
           final int total = all.length;
           final int urls = all.where((UniqueResult r) => r.isUrl).length;
-          final int domains =
-              all.where((UniqueResult r) => r.isDomain).length;
+          final int domains = all.where((UniqueResult r) => r.isDomain).length;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,8 +129,12 @@ class _ResultsScreenState extends State<ResultsScreen> {
       onSelected: (_CopyAction action) {
         switch (action) {
           case _CopyAction.visible:
-            _copyValues('Copy Visible Results', () =>
-                visible.map((UniqueResult r) => r.value).toList(growable: false));
+            _copyValues(
+              'Copy Visible Results',
+              () => visible
+                  .map((UniqueResult r) => r.value)
+                  .toList(growable: false),
+            );
           case _CopyAction.urls:
             _copyValues('Copy All URLs', _urlValues);
           case _CopyAction.domains:
@@ -146,10 +153,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         ),
         const PopupMenuItem<_CopyAction>(
           value: _CopyAction.urls,
-          child: _MenuLabel(
-            icon: Icons.link_rounded,
-            label: 'Copy All URLs',
-          ),
+          child: _MenuLabel(icon: Icons.link_rounded, label: 'Copy All URLs'),
         ),
         const PopupMenuItem<_CopyAction>(
           value: _CopyAction.domains,
@@ -161,10 +165,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         const PopupMenuDivider(),
         const PopupMenuItem<_CopyAction>(
           value: _CopyAction.export,
-          child: _MenuLabel(
-            icon: Icons.ios_share_rounded,
-            label: 'Export',
-          ),
+          child: _MenuLabel(icon: Icons.ios_share_rounded, label: 'Export'),
         ),
       ],
     );
@@ -207,15 +208,19 @@ class _ResultsScreenState extends State<ResultsScreen> {
     List<UniqueResult> all,
     List<UniqueResult> visible,
   ) async {
-    final ExportSelection? selection = await showModalBottomSheet<ExportSelection>(
-      context: context,
-      builder: (BuildContext context) => const ExportSheet(),
-    );
+    final ExportSelection? selection =
+        await showModalBottomSheet<ExportSelection>(
+          context: context,
+          builder: (BuildContext context) => const ExportSheet(),
+        );
 
     if (selection == null) return;
 
-    final List<UniqueResult> scopeResults =
-        _export.resolveScope(all, visible, selection.scope);
+    final List<UniqueResult> scopeResults = _export.resolveScope(
+      all,
+      visible,
+      selection.scope,
+    );
 
     try {
       final bool ok = await _export.export(scopeResults, selection.format);
@@ -233,9 +238,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
 
   void _showMessage(String message, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Widget _buildBody(
@@ -321,9 +325,7 @@ class _MenuLabel extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: 18),
         const SizedBox(width: 12),
-        Flexible(
-          child: Text(label, overflow: TextOverflow.ellipsis),
-        ),
+        Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
       ],
     );
   }

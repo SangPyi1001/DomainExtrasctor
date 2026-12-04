@@ -41,9 +41,7 @@ class WelcomeSection extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.3,
-                color: isDark
-                    ? AppColors.neonCyan
-                    : const Color(0xFF008B9A),
+                color: isDark ? AppColors.neonCyan : const Color(0xFF008B9A),
               ),
             ),
           ),

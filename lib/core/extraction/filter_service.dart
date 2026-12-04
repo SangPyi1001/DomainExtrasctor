@@ -11,10 +11,7 @@ class FilterService {
   /// Returns the subset of [results] matching [filter].
   ///
   /// The input list is not modified; a new list is returned.
-  List<UniqueResult> filter(
-    List<UniqueResult> results,
-    ResultFilter filter,
-  ) {
+  List<UniqueResult> filter(List<UniqueResult> results, ResultFilter filter) {
     switch (filter) {
       case ResultFilter.all:
         return List<UniqueResult>.of(results);

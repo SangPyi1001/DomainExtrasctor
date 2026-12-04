@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/update/update_manager.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/results/presentation/results_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -11,9 +12,14 @@ import '../shared/state/theme_controller.dart';
 /// Owns the shared [ResultsController] and coordinates switching between the
 /// Home, Results, and Settings tabs.
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, required this.themeController});
+  const MainShell({
+    super.key,
+    required this.themeController,
+    required this.updateManager,
+  });
 
   final ThemeController themeController;
+  final UpdateManager updateManager;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -41,14 +47,14 @@ class _MainShellState extends State<MainShell> {
         onShowResults: _showResults,
       ),
       ResultsScreen(controller: _resultsController),
-      SettingsScreen(themeController: widget.themeController),
+      SettingsScreen(
+        themeController: widget.themeController,
+        updateManager: widget.updateManager,
+      ),
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: screens,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: screens),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (int index) {

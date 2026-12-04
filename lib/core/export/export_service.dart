@@ -16,11 +16,9 @@ typedef ShareBytes = Future<void> Function(Uint8List bytes, String fileName);
 /// Keeps file generation separate from the UI. The actual sharing is delegated
 /// to an injectable [ShareBytes] so tests can verify bytes without a device.
 class ExportService {
-  ExportService({
-    FormatService? formatter,
-    ShareBytes? share,
-  })  : _formatter = formatter ?? const FormatService(),
-        _share = share ?? _shareViaSharePlus;
+  ExportService({FormatService? formatter, ShareBytes? share})
+    : _formatter = formatter ?? const FormatService(),
+      _share = share ?? _shareViaSharePlus;
 
   final FormatService _formatter;
   final ShareBytes _share;
@@ -52,7 +50,8 @@ class ExportService {
   String buildFileName(ExportFormat format, {DateTime? now}) {
     final DateTime t = now ?? DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
-    final String ts = '${t.year}${two(t.month)}${two(t.day)}'
+    final String ts =
+        '${t.year}${two(t.month)}${two(t.day)}'
         '_${two(t.hour)}${two(t.minute)}${two(t.second)}';
     return 'domain_extractor_$ts.${format.extension}';
   }

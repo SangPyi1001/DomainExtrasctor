@@ -24,10 +24,10 @@ class ExtractionEngine {
     FileReader? reader,
     UrlExtractor? urlExtractor,
     DomainExtractor? domainExtractor,
-  })  : _discovery = discovery ?? const SourceDiscovery(),
-        _reader = reader ?? const FileReader(),
-        _urlExtractor = urlExtractor ?? UrlExtractor(),
-        _domainExtractor = domainExtractor ?? DomainExtractor();
+  }) : _discovery = discovery ?? const SourceDiscovery(),
+       _reader = reader ?? const FileReader(),
+       _urlExtractor = urlExtractor ?? UrlExtractor(),
+       _domainExtractor = domainExtractor ?? DomainExtractor();
 
   final SourceDiscovery _discovery;
   final FileReader _reader;
@@ -66,11 +66,13 @@ class ExtractionEngine {
       // 3. Extract URLs first (with exact hostname spans).
       final List<UrlMatch> urlMatches = _urlExtractor.extractWithSpans(content);
       for (final UrlMatch match in urlMatches) {
-        items.add(ExtractedItem(
-          value: match.value,
-          type: ExtractedItemType.url,
-          sourceFile: p.basename(path),
-        ));
+        items.add(
+          ExtractedItem(
+            value: match.value,
+            type: ExtractedItemType.url,
+            sourceFile: p.basename(path),
+          ),
+        );
       }
 
       // 4. Extract bare domains, excluding only the hostname span of each URL.
@@ -79,11 +81,13 @@ class ExtractionEngine {
         excludedUrlMatches: urlMatches,
       );
       for (final String domain in domains) {
-        items.add(ExtractedItem(
-          value: domain,
-          type: ExtractedItemType.domain,
-          sourceFile: p.basename(path),
-        ));
+        items.add(
+          ExtractedItem(
+            value: domain,
+            type: ExtractedItemType.domain,
+            sourceFile: p.basename(path),
+          ),
+        );
       }
     }
 

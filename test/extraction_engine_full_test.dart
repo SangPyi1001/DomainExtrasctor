@@ -32,7 +32,7 @@ void main() {
     final File f = writeFile(
       'sample.txt',
       'Check https://example.com/page and also example.org\n'
-      'plus http://foo.co.uk:8080/x?y=z',
+          'plus http://foo.co.uk:8080/x?y=z',
     );
 
     final ExtractionResult result = await engine.extract(<ScanSource>[
@@ -59,7 +59,9 @@ void main() {
   });
 
   test('recursively discovers .txt and .py files in a folder', () async {
-    final Directory sub = Directory('${tempDir.path}${Platform.pathSeparator}sub');
+    final Directory sub = Directory(
+      '${tempDir.path}${Platform.pathSeparator}sub',
+    );
     sub.createSync();
     writeFile('a.txt', 'https://one.com');
     final File py = File('${sub.path}${Platform.pathSeparator}b.py');
@@ -84,44 +86,49 @@ void main() {
     );
   });
 
-  test('does not process the same file twice across file and folder selection',
-      () async {
-    final File f = writeFile('a.txt', 'https://dup.com');
+  test(
+    'does not process the same file twice across file and folder selection',
+    () async {
+      final File f = writeFile('a.txt', 'https://dup.com');
 
-    final ExtractionResult result = await engine.extract(<ScanSource>[
-      ScanSource(
-        id: f.path,
-        label: 'a.txt',
-        type: ScanSourceType.file,
-        path: f.path,
-      ),
-      ScanSource(
-        id: tempDir.path,
-        label: tempDir.path.split(Platform.pathSeparator).last,
-        type: ScanSourceType.folder,
-        path: tempDir.path,
-      ),
-    ]);
+      final ExtractionResult result = await engine.extract(<ScanSource>[
+        ScanSource(
+          id: f.path,
+          label: 'a.txt',
+          type: ScanSourceType.file,
+          path: f.path,
+        ),
+        ScanSource(
+          id: tempDir.path,
+          label: tempDir.path.split(Platform.pathSeparator).last,
+          type: ScanSourceType.folder,
+          path: tempDir.path,
+        ),
+      ]);
 
-    // Only one file exists; it must be read once.
-    expect(result.filesScanned, 1);
-    expect(result.urlCount, 1);
-  });
+      // Only one file exists; it must be read once.
+      expect(result.filesScanned, 1);
+      expect(result.urlCount, 1);
+    },
+  );
 
-  test('reports an issue for an inaccessible folder without crashing', () async {
-    final String missing =
-        '${tempDir.path}${Platform.pathSeparator}does_not_exist';
+  test(
+    'reports an issue for an inaccessible folder without crashing',
+    () async {
+      final String missing =
+          '${tempDir.path}${Platform.pathSeparator}does_not_exist';
 
-    final ExtractionResult result = await engine.extract(<ScanSource>[
-      ScanSource(
-        id: missing,
-        label: 'does_not_exist',
-        type: ScanSourceType.folder,
-        path: missing,
-      ),
-    ]);
+      final ExtractionResult result = await engine.extract(<ScanSource>[
+        ScanSource(
+          id: missing,
+          label: 'does_not_exist',
+          type: ScanSourceType.folder,
+          path: missing,
+        ),
+      ]);
 
-    expect(result.filesScanned, 0);
-    expect(result.issues, isNotEmpty);
-  });
+      expect(result.filesScanned, 0);
+      expect(result.issues, isNotEmpty);
+    },
+  );
 }

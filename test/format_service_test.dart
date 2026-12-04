@@ -7,22 +7,25 @@ import 'package:domainextractor/core/export/format_service.dart';
 import 'package:domainextractor/core/extraction/scan_models.dart';
 import 'package:domainextractor/core/extraction/unique_result.dart';
 
-UniqueResult _url(String value, [List<String> sources = const <String>['a.txt']]) =>
-    UniqueResult(
-      value: value,
-      type: ExtractedItemType.url,
-      primarySource: sources.first,
-      allSources: sources,
-    );
+UniqueResult _url(
+  String value, [
+  List<String> sources = const <String>['a.txt'],
+]) => UniqueResult(
+  value: value,
+  type: ExtractedItemType.url,
+  primarySource: sources.first,
+  allSources: sources,
+);
 
-UniqueResult _domain(String value,
-        [List<String> sources = const <String>['b.txt']]) =>
-    UniqueResult(
-      value: value,
-      type: ExtractedItemType.domain,
-      primarySource: sources.first,
-      allSources: sources,
-    );
+UniqueResult _domain(
+  String value, [
+  List<String> sources = const <String>['b.txt'],
+]) => UniqueResult(
+  value: value,
+  type: ExtractedItemType.domain,
+  primarySource: sources.first,
+  allSources: sources,
+);
 
 void main() {
   const FormatService formatter = FormatService();
@@ -98,8 +101,10 @@ void main() {
     });
 
     test('empty results produce header only (no data rows)', () {
-      expect(formatter.format(<UniqueResult>[], ExportFormat.csv),
-          'Type,Value,Source Files');
+      expect(
+        formatter.format(<UniqueResult>[], ExportFormat.csv),
+        'Type,Value,Source Files',
+      );
     });
   });
 

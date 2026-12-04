@@ -9,18 +9,18 @@ import 'package:domainextractor/core/extraction/scan_models.dart';
 import 'package:domainextractor/core/extraction/unique_result.dart';
 
 UniqueResult _url(String value) => UniqueResult(
-      value: value,
-      type: ExtractedItemType.url,
-      primarySource: 'a.txt',
-      allSources: <String>['a.txt'],
-    );
+  value: value,
+  type: ExtractedItemType.url,
+  primarySource: 'a.txt',
+  allSources: <String>['a.txt'],
+);
 
 UniqueResult _domain(String value) => UniqueResult(
-      value: value,
-      type: ExtractedItemType.domain,
-      primarySource: 'b.txt',
-      allSources: <String>['b.txt'],
-    );
+  value: value,
+  type: ExtractedItemType.domain,
+  primarySource: 'b.txt',
+  allSources: <String>['b.txt'],
+);
 
 void main() {
   final List<UniqueResult> all = <UniqueResult>[
@@ -33,10 +33,14 @@ void main() {
   group('ExportService scope resolution', () {
     test('visible uses the visible list', () {
       final ExportService svc = ExportService(share: _noop);
-      final List<UniqueResult> visible =
-          all.where((UniqueResult r) => r.isUrl).toList();
-      final List<UniqueResult> resolved =
-          svc.resolveScope(all, visible, ExportScope.visible);
+      final List<UniqueResult> visible = all
+          .where((UniqueResult r) => r.isUrl)
+          .toList();
+      final List<UniqueResult> resolved = svc.resolveScope(
+        all,
+        visible,
+        ExportScope.visible,
+      );
       expect(resolved, hasLength(2));
     });
 
@@ -50,16 +54,22 @@ void main() {
 
     test('urls returns URLs only', () {
       final ExportService svc = ExportService(share: _noop);
-      final List<UniqueResult> urls =
-          svc.resolveScope(all, <UniqueResult>[], ExportScope.urls);
+      final List<UniqueResult> urls = svc.resolveScope(
+        all,
+        <UniqueResult>[],
+        ExportScope.urls,
+      );
       expect(urls, hasLength(2));
       expect(urls.every((UniqueResult r) => r.isUrl), isTrue);
     });
 
     test('domains returns domains only', () {
       final ExportService svc = ExportService(share: _noop);
-      final List<UniqueResult> domains =
-          svc.resolveScope(all, <UniqueResult>[], ExportScope.domains);
+      final List<UniqueResult> domains = svc.resolveScope(
+        all,
+        <UniqueResult>[],
+        ExportScope.domains,
+      );
       expect(domains, hasLength(2));
       expect(domains.every((UniqueResult r) => r.isDomain), isTrue);
     });
@@ -68,15 +78,19 @@ void main() {
   group('ExportService file naming', () {
     test('builds timestamped txt filename', () {
       final ExportService svc = ExportService(share: _noop);
-      final String name =
-          svc.buildFileName(ExportFormat.txt, now: DateTime(2026, 1, 2, 3, 4, 5));
+      final String name = svc.buildFileName(
+        ExportFormat.txt,
+        now: DateTime(2026, 1, 2, 3, 4, 5),
+      );
       expect(name, 'domain_extractor_20260102_030405.txt');
     });
 
     test('builds csv filename', () {
       final ExportService svc = ExportService(share: _noop);
-      final String name =
-          svc.buildFileName(ExportFormat.csv, now: DateTime(2026, 12, 31, 23, 59, 59));
+      final String name = svc.buildFileName(
+        ExportFormat.csv,
+        now: DateTime(2026, 12, 31, 23, 59, 59),
+      );
       expect(name, 'domain_extractor_20261231_235959.csv');
     });
   });
@@ -124,10 +138,9 @@ void main() {
         },
       );
 
-      final bool ok = await svc.export(
-        <UniqueResult>[_url('https://example.com')],
-        ExportFormat.txt,
-      );
+      final bool ok = await svc.export(<UniqueResult>[
+        _url('https://example.com'),
+      ], ExportFormat.txt);
       expect(ok, isFalse);
     });
   });

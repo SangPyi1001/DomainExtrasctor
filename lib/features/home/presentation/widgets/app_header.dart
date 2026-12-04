@@ -31,11 +31,7 @@ class AppHeader extends StatelessWidget {
               ),
             ],
           ),
-          child: const Icon(
-            Icons.link_rounded,
-            color: Colors.white,
-            size: 24,
-          ),
+          child: const Icon(Icons.link_rounded, color: Colors.white, size: 24),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -44,19 +40,16 @@ class AppHeader extends StatelessWidget {
             children: <Widget>[
               Text(
                 AppConstants.appName,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               Text(
                 'URL & Domain Scanner',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: isDark
-                          ? AppColors.neonCyan
-                          : const Color(0xFF008B9A),
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.4,
-                    ),
+                  color: isDark ? AppColors.neonCyan : const Color(0xFF008B9A),
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.4,
+                ),
               ),
             ],
           ),

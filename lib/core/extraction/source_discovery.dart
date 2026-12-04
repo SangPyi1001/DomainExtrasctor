@@ -20,15 +20,18 @@ class SourceDiscovery {
   /// Resolves [sources] into a de-duplicated list of concrete file paths plus
   /// any issues encountered (e.g. a folder that could not be listed).
   Future<DiscoveryResult> discover(List<ScanSource> sources) async {
-    final Map<String, String> found = <String, String>{}; // normalizedKey -> path
+    final Map<String, String> found =
+        <String, String>{}; // normalizedKey -> path
     final List<ScanIssue> issues = <ScanIssue>[];
 
     for (final ScanSource source in sources) {
       if (source.path == null || source.path!.trim().isEmpty) {
-        issues.add(ScanIssue(
-          source: source.label,
-          message: 'Source has no usable path.',
-        ));
+        issues.add(
+          ScanIssue(
+            source: source.label,
+            message: 'Source has no usable path.',
+          ),
+        );
         continue;
       }
 
@@ -42,17 +45,21 @@ class SourceDiscovery {
           }
         }
       } on FileSystemException catch (e) {
-        issues.add(ScanIssue(
-          source: source.label,
-          message: _folderAccessMessage(source, e),
-        ));
+        issues.add(
+          ScanIssue(
+            source: source.label,
+            message: _folderAccessMessage(source, e),
+          ),
+        );
       } catch (e) {
         // A generic failure (e.g. an unexpected error mid-stream). We must not
         // crash the whole run; report it and continue with other sources.
-        issues.add(ScanIssue(
-          source: source.label,
-          message: 'Could not read folder contents.',
-        ));
+        issues.add(
+          ScanIssue(
+            source: source.label,
+            message: 'Could not read folder contents.',
+          ),
+        );
       }
     }
 
@@ -66,7 +73,7 @@ class SourceDiscovery {
   /// that limitation explicit rather than silently pretending nothing was read.
   String _folderAccessMessage(ScanSource source, FileSystemException e) {
     final Object? os = e.osError;
-    if (os is OSError && os.errorCode == 13 /* EACCES */) {
+    if (os is OSError && os.errorCode == 13 /* EACCES */ ) {
       return 'Folder could not be read. On Android, some folders selected via '
           'the system picker (e.g. cloud or protected storage) are not directly '
           'accessible. Try selecting a folder on local device storage.';
@@ -94,8 +101,10 @@ class SourceDiscovery {
     }
 
     final List<String> results = <String>[];
-    await for (final FileSystemEntity entity
-        in dir.list(recursive: true, followLinks: false)) {
+    await for (final FileSystemEntity entity in dir.list(
+      recursive: true,
+      followLinks: false,
+    )) {
       if (entity is File && _hasSupportedExtension(entity.path)) {
         results.add(entity.path);
       }

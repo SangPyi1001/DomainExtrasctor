@@ -8,18 +8,18 @@ import 'package:domainextractor/features/results/presentation/results_screen.dar
 import 'package:domainextractor/shared/state/results_controller.dart';
 
 UniqueResult _url(String value, [String source = 'a.txt']) => UniqueResult(
-      value: value,
-      type: ExtractedItemType.url,
-      primarySource: source,
-      allSources: <String>[source],
-    );
+  value: value,
+  type: ExtractedItemType.url,
+  primarySource: source,
+  allSources: <String>[source],
+);
 
 UniqueResult _domain(String value, [String source = 'b.txt']) => UniqueResult(
-      value: value,
-      type: ExtractedItemType.domain,
-      primarySource: source,
-      allSources: <String>[source],
-    );
+  value: value,
+  type: ExtractedItemType.domain,
+  primarySource: source,
+  allSources: <String>[source],
+);
 
 Widget _wrap(ResultsController controller) {
   return MaterialApp(
@@ -28,7 +28,9 @@ Widget _wrap(ResultsController controller) {
 }
 
 void main() {
-  testWidgets('renders results and correct statistics', (WidgetTester tester) async {
+  testWidgets('renders results and correct statistics', (
+    WidgetTester tester,
+  ) async {
     final ResultsController controller = ResultsController();
     controller.update(
       results: <UniqueResult>[
@@ -78,7 +80,9 @@ void main() {
     expect(find.text('example.org'), findsNothing);
   });
 
-  testWidgets('filter to Domains shows only domains', (WidgetTester tester) async {
+  testWidgets('filter to Domains shows only domains', (
+    WidgetTester tester,
+  ) async {
     final ResultsController controller = ResultsController();
     controller.update(
       results: <UniqueResult>[
@@ -98,8 +102,9 @@ void main() {
     expect(find.text('https://example.com'), findsNothing);
   });
 
-  testWidgets('search filters results and restore on clear',
-      (WidgetTester tester) async {
+  testWidgets('search filters results and restore on clear', (
+    WidgetTester tester,
+  ) async {
     final ResultsController controller = ResultsController();
     controller.update(
       results: <UniqueResult>[
@@ -126,8 +131,9 @@ void main() {
     expect(find.text('example.org'), findsOneWidget);
   });
 
-  testWidgets('search with no matches shows empty state',
-      (WidgetTester tester) async {
+  testWidgets('search with no matches shows empty state', (
+    WidgetTester tester,
+  ) async {
     final ResultsController controller = ResultsController();
     controller.update(
       results: <UniqueResult>[_url('https://example.com')],
@@ -143,11 +149,11 @@ void main() {
     expect(find.text('No matches'), findsOneWidget);
   });
 
-  testWidgets('long URL does not overflow (renders without exception)',
-      (WidgetTester tester) async {
+  testWidgets('long URL does not overflow (renders without exception)', (
+    WidgetTester tester,
+  ) async {
     final ResultsController controller = ResultsController();
-    final String long =
-        'https://example.com/${'a' * 200}?x=${'b' * 100}';
+    final String long = 'https://example.com/${'a' * 200}?x=${'b' * 100}';
     controller.update(
       results: <UniqueResult>[_url(long)],
       filesScanned: 1,
@@ -161,8 +167,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('search combines with active URL filter and preserves filter',
-      (WidgetTester tester) async {
+  testWidgets('search combines with active URL filter and preserves filter', (
+    WidgetTester tester,
+  ) async {
     final ResultsController controller = ResultsController();
     controller.update(
       results: <UniqueResult>[
@@ -208,48 +215,51 @@ void main() {
     expect(find.text('URLs (2)'), findsOneWidget);
   });
 
-  testWidgets('search combines with active Domains filter and preserves filter',
-      (WidgetTester tester) async {
-    final ResultsController controller = ResultsController();
-    controller.update(
-      results: <UniqueResult>[
-        _url('https://alpha.com/home'),
-        _domain('alpha-docs.example.com'),
-        _domain('beta-wiki.example.org'),
-      ],
-      filesScanned: 2,
-      issues: const <ScanIssue>[],
-    );
+  testWidgets(
+    'search combines with active Domains filter and preserves filter',
+    (WidgetTester tester) async {
+      final ResultsController controller = ResultsController();
+      controller.update(
+        results: <UniqueResult>[
+          _url('https://alpha.com/home'),
+          _domain('alpha-docs.example.com'),
+          _domain('beta-wiki.example.org'),
+        ],
+        filesScanned: 2,
+        issues: const <ScanIssue>[],
+      );
 
-    await tester.pumpWidget(_wrap(controller));
+      await tester.pumpWidget(_wrap(controller));
 
-    // Select the Domains filter.
-    await tester.tap(find.text('Domains (2)'));
-    await tester.pumpAndSettle();
+      // Select the Domains filter.
+      await tester.tap(find.text('Domains (2)'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('alpha-docs.example.com'), findsOneWidget);
-    expect(find.text('beta-wiki.example.org'), findsOneWidget);
-    expect(find.text('https://alpha.com/home'), findsNothing); // URL hidden
+      expect(find.text('alpha-docs.example.com'), findsOneWidget);
+      expect(find.text('beta-wiki.example.org'), findsOneWidget);
+      expect(find.text('https://alpha.com/home'), findsNothing); // URL hidden
 
-    // Search within domains.
-    await tester.enterText(find.byType(SearchBar), 'wiki');
-    await tester.pumpAndSettle();
+      // Search within domains.
+      await tester.enterText(find.byType(SearchBar), 'wiki');
+      await tester.pumpAndSettle();
 
-    expect(find.text('beta-wiki.example.org'), findsOneWidget);
-    expect(find.text('alpha-docs.example.com'), findsNothing);
-    expect(find.text('https://alpha.com/home'), findsNothing);
+      expect(find.text('beta-wiki.example.org'), findsOneWidget);
+      expect(find.text('alpha-docs.example.com'), findsNothing);
+      expect(find.text('https://alpha.com/home'), findsNothing);
 
-    // Clear and confirm the Domains filter is still active.
-    await tester.tap(find.byIcon(Icons.close_rounded));
-    await tester.pumpAndSettle();
+      // Clear and confirm the Domains filter is still active.
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
 
-    expect(find.text('alpha-docs.example.com'), findsOneWidget);
-    expect(find.text('beta-wiki.example.org'), findsOneWidget);
-    expect(find.text('Domains (2)'), findsOneWidget);
-  });
+      expect(find.text('alpha-docs.example.com'), findsOneWidget);
+      expect(find.text('beta-wiki.example.org'), findsOneWidget);
+      expect(find.text('Domains (2)'), findsOneWidget);
+    },
+  );
 
-  testWidgets('copy and export actions are visible with results',
-      (WidgetTester tester) async {
+  testWidgets('copy and export actions are visible with results', (
+    WidgetTester tester,
+  ) async {
     final ResultsController controller = ResultsController();
     controller.update(
       results: <UniqueResult>[_url('https://example.com')],
@@ -264,22 +274,26 @@ void main() {
     expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
   });
 
-  testWidgets('individual copy tap shows feedback',
-      (WidgetTester tester) async {
+  testWidgets('individual copy tap shows feedback', (
+    WidgetTester tester,
+  ) async {
     // Mock the platform clipboard so Clipboard.setData completes in tests.
     String? clipText;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (MethodCall call) async {
         if (call.method == 'Clipboard.setData') {
-          clipText = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+          clipText =
+              (call.arguments as Map<Object?, Object?>)['text'] as String?;
         }
         return null;
       },
     );
     addTearDown(() {
-      tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, null);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      );
     });
 
     final ResultsController controller = ResultsController();
@@ -298,8 +312,9 @@ void main() {
     expect(find.text('Copied to clipboard.'), findsOneWidget);
   });
 
-  testWidgets('overflow menu shows copy and export options',
-      (WidgetTester tester) async {
+  testWidgets('overflow menu shows copy and export options', (
+    WidgetTester tester,
+  ) async {
     final ResultsController controller = ResultsController();
     controller.update(
       results: <UniqueResult>[
@@ -321,8 +336,9 @@ void main() {
     expect(find.text('Export'), findsOneWidget);
   });
 
-  testWidgets('export bottom sheet shows TXT and CSV and scopes',
-      (WidgetTester tester) async {
+  testWidgets('export bottom sheet shows TXT and CSV and scopes', (
+    WidgetTester tester,
+  ) async {
     final ResultsController controller = ResultsController();
     controller.update(
       results: <UniqueResult>[
@@ -349,8 +365,9 @@ void main() {
     expect(find.text('Domains'), findsWidgets);
   });
 
-  testWidgets('empty state still renders the overflow menu safely',
-      (WidgetTester tester) async {
+  testWidgets('empty state still renders the overflow menu safely', (
+    WidgetTester tester,
+  ) async {
     final ResultsController controller = ResultsController();
 
     await tester.pumpWidget(_wrap(controller));
@@ -359,94 +376,104 @@ void main() {
     expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
   });
 
-  testWidgets('Copy All URLs copies all URLs regardless of active filter and search',
-      (WidgetTester tester) async {
-    String? clipText;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (MethodCall call) async {
-        if (call.method == 'Clipboard.setData') {
-          clipText = (call.arguments as Map<Object?, Object?>)['text'] as String?;
-        }
-        return null;
-      },
-    );
-    addTearDown(() {
-      tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, null);
-    });
+  testWidgets(
+    'Copy All URLs copies all URLs regardless of active filter and search',
+    (WidgetTester tester) async {
+      String? clipText;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (MethodCall call) async {
+          if (call.method == 'Clipboard.setData') {
+            clipText =
+                (call.arguments as Map<Object?, Object?>)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        );
+      });
 
-    final ResultsController controller = ResultsController();
-    controller.update(
-      results: <UniqueResult>[
-        _url('https://Alpha.com/Path'),
-        _url('https://beta.com'),
-        _domain('example.org'),
-      ],
-      filesScanned: 2,
-      issues: const <ScanIssue>[],
-    );
+      final ResultsController controller = ResultsController();
+      controller.update(
+        results: <UniqueResult>[
+          _url('https://Alpha.com/Path'),
+          _url('https://beta.com'),
+          _domain('example.org'),
+        ],
+        filesScanned: 2,
+        issues: const <ScanIssue>[],
+      );
 
-    await tester.pumpWidget(_wrap(controller));
+      await tester.pumpWidget(_wrap(controller));
 
-    // Activate the URLs filter and a search that narrows the visible list.
-    await tester.tap(find.text('URLs (2)'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(SearchBar), 'beta');
-    await tester.pumpAndSettle();
+      // Activate the URLs filter and a search that narrows the visible list.
+      await tester.tap(find.text('URLs (2)'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(SearchBar), 'beta');
+      await tester.pumpAndSettle();
 
-    // Copy All URLs (ignores filter + search).
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy All URLs'));
-    await tester.pumpAndSettle();
+      // Copy All URLs (ignores filter + search).
+      await tester.tap(find.byIcon(Icons.more_vert_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy All URLs'));
+      await tester.pumpAndSettle();
 
-    // Both URLs copied in original order with exact casing preserved.
-    expect(clipText, 'https://Alpha.com/Path\nhttps://beta.com');
-  });
+      // Both URLs copied in original order with exact casing preserved.
+      expect(clipText, 'https://Alpha.com/Path\nhttps://beta.com');
+    },
+  );
 
-  testWidgets('Copy All Domains copies all domains regardless of filter and search',
-      (WidgetTester tester) async {
-    String? clipText;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (MethodCall call) async {
-        if (call.method == 'Clipboard.setData') {
-          clipText = (call.arguments as Map<Object?, Object?>)['text'] as String?;
-        }
-        return null;
-      },
-    );
-    addTearDown(() {
-      tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, null);
-    });
+  testWidgets(
+    'Copy All Domains copies all domains regardless of filter and search',
+    (WidgetTester tester) async {
+      String? clipText;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (MethodCall call) async {
+          if (call.method == 'Clipboard.setData') {
+            clipText =
+                (call.arguments as Map<Object?, Object?>)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        );
+      });
 
-    final ResultsController controller = ResultsController();
-    controller.update(
-      results: <UniqueResult>[
-        _url('https://example.com'),
-        _domain('Alpha.example.org'),
-        _domain('beta.example.org'),
-      ],
-      filesScanned: 2,
-      issues: const <ScanIssue>[],
-    );
+      final ResultsController controller = ResultsController();
+      controller.update(
+        results: <UniqueResult>[
+          _url('https://example.com'),
+          _domain('Alpha.example.org'),
+          _domain('beta.example.org'),
+        ],
+        filesScanned: 2,
+        issues: const <ScanIssue>[],
+      );
 
-    await tester.pumpWidget(_wrap(controller));
+      await tester.pumpWidget(_wrap(controller));
 
-    // Activate Domains filter and a search narrowing the visible list.
-    await tester.tap(find.text('Domains (2)'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(SearchBar), 'beta');
-    await tester.pumpAndSettle();
+      // Activate Domains filter and a search narrowing the visible list.
+      await tester.tap(find.text('Domains (2)'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(SearchBar), 'beta');
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy All Domains'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.more_vert_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy All Domains'));
+      await tester.pumpAndSettle();
 
-    // Both domains copied in original order with exact casing preserved.
-    expect(clipText, 'Alpha.example.org\nbeta.example.org');
-  });
+      // Both domains copied in original order with exact casing preserved.
+      expect(clipText, 'Alpha.example.org\nbeta.example.org');
+    },
+  );
 }

@@ -24,8 +24,7 @@ void main() {
   group('ClipboardService', () {
     test('copySingle writes exact value', () async {
       final _FakeClipboard clipboard = _FakeClipboard();
-      final ClipboardService service =
-          ClipboardService(writer: clipboard);
+      final ClipboardService service = ClipboardService(writer: clipboard);
 
       final bool ok = await service.copySingle('https://Example.com/Path');
 
@@ -35,11 +34,13 @@ void main() {
 
     test('copyAll writes one value per line in order', () async {
       final _FakeClipboard clipboard = _FakeClipboard();
-      final ClipboardService service =
-          ClipboardService(writer: clipboard);
+      final ClipboardService service = ClipboardService(writer: clipboard);
 
-      final bool ok = await service.copyAll(
-          <String>['https://a.com', 'https://b.com', 'example.org']);
+      final bool ok = await service.copyAll(<String>[
+        'https://a.com',
+        'https://b.com',
+        'example.org',
+      ]);
 
       expect(ok, isTrue);
       expect(clipboard.written, 'https://a.com\nhttps://b.com\nexample.org');
@@ -47,8 +48,7 @@ void main() {
 
     test('copyAll with empty list returns false and writes nothing', () async {
       final _FakeClipboard clipboard = _FakeClipboard();
-      final ClipboardService service =
-          ClipboardService(writer: clipboard);
+      final ClipboardService service = ClipboardService(writer: clipboard);
 
       final bool ok = await service.copyAll(<String>[]);
 
@@ -58,8 +58,7 @@ void main() {
 
     test('copySingle with empty value returns false', () async {
       final _FakeClipboard clipboard = _FakeClipboard();
-      final ClipboardService service =
-          ClipboardService(writer: clipboard);
+      final ClipboardService service = ClipboardService(writer: clipboard);
 
       final bool ok = await service.copySingle('');
 
@@ -68,8 +67,9 @@ void main() {
     });
 
     test('copyAll returns false when the writer throws', () async {
-      final ClipboardService service =
-          ClipboardService(writer: _FailingClipboard());
+      final ClipboardService service = ClipboardService(
+        writer: _FailingClipboard(),
+      );
 
       final bool ok = await service.copyAll(<String>['https://a.com']);
 
@@ -77,8 +77,9 @@ void main() {
     });
 
     test('copySingle returns false when the writer throws', () async {
-      final ClipboardService service =
-          ClipboardService(writer: _FailingClipboard());
+      final ClipboardService service = ClipboardService(
+        writer: _FailingClipboard(),
+      );
 
       final bool ok = await service.copySingle('https://a.com');
 

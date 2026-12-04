@@ -24,17 +24,14 @@ class ResultsSummary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            'Total Results',
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
+          Text('Total Results', style: Theme.of(context).textTheme.labelMedium),
           const SizedBox(height: 4),
           Text(
             '$total',
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                  color: AppColors.neonCyan,
-                  fontWeight: FontWeight.w800,
-                ),
+              color: AppColors.neonCyan,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 14),
           Row(
@@ -82,15 +79,10 @@ class _Breakdown extends StatelessWidget {
         children: <Widget>[
           Text(
             value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: accent,
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(color: accent, fontWeight: FontWeight.w800),
           ),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
+          Text(label, style: Theme.of(context).textTheme.labelMedium),
         ],
       ),
     );

@@ -38,21 +38,13 @@ class GlassCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDark
-              ? const <Color>[
-                  AppColors.glassHighlight,
-                  Color(0x08000000),
-                ]
-              : const <Color>[
-                  Color(0xFFFFFFFF),
-                  Color(0xFFF4F6FB),
-                ],
+              ? const <Color>[AppColors.glassHighlight, Color(0x08000000)]
+              : const <Color>[Color(0xFFFFFFFF), Color(0xFFF4F6FB)],
         ),
         borderRadius: BorderRadius.circular(borderRadius),
         border: showBorder
             ? Border.all(
-                color: isDark
-                    ? AppColors.glassBorder
-                    : const Color(0x1A4A5070),
+                color: isDark ? AppColors.glassBorder : const Color(0x1A4A5070),
                 width: 1,
               )
             : null,

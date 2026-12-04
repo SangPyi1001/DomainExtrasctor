@@ -31,10 +31,7 @@ enum ExtractedItemType { url, domain }
 /// A non-fatal problem that occurred while processing a specific source
 /// (e.g. an unreadable file or inaccessible folder).
 class ScanIssue {
-  const ScanIssue({
-    required this.source,
-    required this.message,
-  });
+  const ScanIssue({required this.source, required this.message});
 
   /// The source (file path, folder path, or friendlier label) involved.
   final String source;

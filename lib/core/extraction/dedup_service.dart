@@ -40,14 +40,16 @@ class DedupService {
       acc.addSource(item.sourceFile);
     }
 
-    return byKey.values.map((_Accumulator acc) {
-      return UniqueResult(
-        value: acc.first.value,
-        type: acc.first.type,
-        primarySource: acc.first.sourceFile,
-        allSources: acc.sources.toList(growable: false),
-      );
-    }).toList(growable: false);
+    return byKey.values
+        .map((_Accumulator acc) {
+          return UniqueResult(
+            value: acc.first.value,
+            type: acc.first.type,
+            primarySource: acc.first.sourceFile,
+            allSources: acc.sources.toList(growable: false),
+          );
+        })
+        .toList(growable: false);
   }
 
   /// Produces a stable, normalized key for an [ExtractedItem].

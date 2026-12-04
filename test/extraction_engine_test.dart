@@ -153,8 +153,10 @@ void main() {
         text,
         excludedUrlMatches: urlMatches,
       );
-      expect(urlMatches.map((UrlMatch m) => m.value),
-          contains('https://example.com/path'));
+      expect(
+        urlMatches.map((UrlMatch m) => m.value),
+        contains('https://example.com/path'),
+      );
       expect(domains, contains('example.com'));
     });
 
@@ -195,19 +197,24 @@ void main() {
       expect(domains, isEmpty);
     });
 
-    test('E: two URLs with different hosts excluded at their own positions', () {
-      const String text =
-          'https://alpha.com/a and https://beta.com/b (visit alpha.com)';
-      final List<UrlMatch> urlMatches = urlExtractor.extractWithSpans(text);
-      final List<String> domains = extractor.extract(
-        text,
-        excludedUrlMatches: urlMatches,
-      );
-      expect(urlMatches.map((UrlMatch m) => m.host),
-          containsAll(<String>['alpha.com', 'beta.com']));
-      // In-URL hosts are excluded; the standalone 'alpha.com' at the end is kept.
-      expect(domains, contains('alpha.com'));
-      expect(domains, isNot(contains('beta.com')));
-    });
+    test(
+      'E: two URLs with different hosts excluded at their own positions',
+      () {
+        const String text =
+            'https://alpha.com/a and https://beta.com/b (visit alpha.com)';
+        final List<UrlMatch> urlMatches = urlExtractor.extractWithSpans(text);
+        final List<String> domains = extractor.extract(
+          text,
+          excludedUrlMatches: urlMatches,
+        );
+        expect(
+          urlMatches.map((UrlMatch m) => m.host),
+          containsAll(<String>['alpha.com', 'beta.com']),
+        );
+        // In-URL hosts are excluded; the standalone 'alpha.com' at the end is kept.
+        expect(domains, contains('alpha.com'));
+        expect(domains, isNot(contains('beta.com')));
+      },
+    );
   });
 }

@@ -29,8 +29,7 @@ class GradientButton extends StatelessWidget {
     final bool enabled = onPressed != null && !isLoading;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final Color foreground =
-        isDark ? AppColors.navyDark : Colors.white;
+    final Color foreground = isDark ? AppColors.navyDark : Colors.white;
 
     final Widget content = AnimatedSwitcher(
       duration: const Duration(milliseconds: 200),
@@ -75,10 +74,7 @@ class GradientButton extends StatelessWidget {
               ? const LinearGradient(
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
-                  colors: <Color>[
-                    AppColors.neonCyan,
-                    AppColors.neonCyanBright,
-                  ],
+                  colors: <Color>[AppColors.neonCyan, AppColors.neonCyanBright],
                 )
               : null,
           color: enabled ? null : Colors.transparent,

@@ -23,7 +23,10 @@ class ExtractionResult {
 
   /// Convenience accessors (note: these count raw occurrences, not uniques —
   /// final de-duplication happens in Stage 6).
-  int get urlCount => items.where((ExtractedItem i) => i.type == ExtractedItemType.url).length;
-  int get domainCount => items.where((ExtractedItem i) => i.type == ExtractedItemType.domain).length;
+  int get urlCount =>
+      items.where((ExtractedItem i) => i.type == ExtractedItemType.url).length;
+  int get domainCount => items
+      .where((ExtractedItem i) => i.type == ExtractedItemType.domain)
+      .length;
   int get totalCount => items.length;
 }
