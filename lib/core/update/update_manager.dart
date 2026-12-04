@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'apk_installer.dart';
+import 'apk_verifier.dart';
 import 'app_version.dart';
 import 'checksum.dart';
 import 'github_api.dart';
@@ -25,12 +26,21 @@ enum UpdatePhase {
 /// Notifies listeners as the phase progresses. Keeps the downloaded APK path,
 /// download progress (0..1), and any error message in memory.
 class UpdateManager extends ChangeNotifier {
-  UpdateManager({GitHubApi? api, ApkInstaller? installer})
-    : _api = api ?? GitHubApi(),
-      _installer = installer ?? ApkInstaller();
+  UpdateManager({
+    GitHubApi? api,
+    ApkInstaller? installer,
+    ApkVerifier? verifier,
+    String expectedPackageName = 'com.sangpyi.domainextractor',
+  }) : _api = api ?? GitHubApi(),
+       _installer = installer ?? ApkInstaller(),
+       _verifier = verifier ?? ApkVerifier(),
+       // ignore: prefer_initializing_formals
+       _expectedPackageName = expectedPackageName;
 
   final GitHubApi _api;
   final ApkInstaller _installer;
+  final ApkVerifier _verifier;
+  final String _expectedPackageName;
 
   UpdatePhase _phase = UpdatePhase.idle;
   UpdatePhase get phase => _phase;
@@ -132,6 +142,10 @@ class UpdateManager extends ChangeNotifier {
       final File file = File(path);
       await file.writeAsBytes(bytes, flush: true);
 
+      // Security: verify the APK's package id, build number, and signing
+      // certificate via Android before allowing installation.
+      await _verifyApkMetadata(path);
+
       _apkPath = path;
       _setPhase(UpdatePhase.readyToInstall);
     } catch (e) {
@@ -178,6 +192,32 @@ class UpdateManager extends ChangeNotifier {
     if (!Checksum.verify(bytes, expected)) {
       throw const UpdateException(
         'APK checksum verification failed. The download may be corrupted.',
+      );
+    }
+  }
+
+  /// Verifies the downloaded APK's package id, version, and signing
+  /// certificate before installation. Throws [UpdateException] on failure.
+  Future<void> _verifyApkMetadata(String path) async {
+    final ApkMetadata? meta;
+    try {
+      meta = await _verifier.readMetadata(path);
+    } on ApkVerificationException catch (e) {
+      throw UpdateException(e.message);
+    }
+    // Non-Android platforms return null; skip native verification there.
+    if (meta == null) return;
+
+    final InstalledInfo? installed = _installed;
+    final ApkVerificationResult result = ApkVerificationResult.validate(
+      apk: meta,
+      expectedPackageName: _expectedPackageName,
+      installedVersionCode: installed?.parsedBuildNumber ?? 0,
+      signatureMatches: meta.signatureMatches,
+    );
+    if (!result.isValid) {
+      throw UpdateException(
+        result.reason ?? 'The downloaded update failed verification.',
       );
     }
   }

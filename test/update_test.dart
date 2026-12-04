@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:domainextractor/core/update/apk_verifier.dart';
 import 'package:domainextractor/core/update/app_version.dart';
 import 'package:domainextractor/core/update/checksum.dart';
 
@@ -63,6 +64,88 @@ void main() {
         buildNumber: '1',
       );
       expect(info.parsedVersion.toString(), '1.0.0');
+    });
+
+    test('parsedBuildNumber parses int', () {
+      const InstalledInfo info = InstalledInfo(
+        version: '1.0.0',
+        buildNumber: '7',
+      );
+      expect(info.parsedBuildNumber, 7);
+    });
+  });
+
+  group('ApkVerificationResult.validate', () {
+    ApkMetadata meta({
+      String packageName = 'com.sangpyi.domainextractor',
+      int versionCode = 2,
+      bool signatureMatches = true,
+    }) {
+      return ApkMetadata(
+        packageName: packageName,
+        versionCode: versionCode,
+        versionName: '1.0.1',
+        certSha256: 'abc',
+        installedCertSha256: 'abc',
+        signatureMatches: signatureMatches,
+      );
+    }
+
+    test('valid when package, signature, and newer version all match', () {
+      final ApkVerificationResult r = ApkVerificationResult.validate(
+        apk: meta(),
+        expectedPackageName: 'com.sangpyi.domainextractor',
+        installedVersionCode: 1,
+        signatureMatches: true,
+      );
+      expect(r.isValid, isTrue);
+    });
+
+    test('rejects package id mismatch', () {
+      final ApkVerificationResult r = ApkVerificationResult.validate(
+        apk: meta(packageName: 'com.evil.app'),
+        expectedPackageName: 'com.sangpyi.domainextractor',
+        installedVersionCode: 1,
+        signatureMatches: true,
+      );
+      expect(r.isValid, isFalse);
+      expect(r.reason, contains('Package id mismatch'));
+    });
+
+    test('rejects signing certificate mismatch', () {
+      final ApkVerificationResult r = ApkVerificationResult.validate(
+        apk: meta(),
+        expectedPackageName: 'com.sangpyi.domainextractor',
+        installedVersionCode: 1,
+        signatureMatches: false,
+      );
+      expect(r.isValid, isFalse);
+      expect(r.reason, contains('Signing certificate'));
+    });
+
+    test('rejects non-newer version code (never downgrade)', () {
+      final ApkVerificationResult r = ApkVerificationResult.validate(
+        apk: meta(versionCode: 1),
+        expectedPackageName: 'com.sangpyi.domainextractor',
+        installedVersionCode: 1,
+        signatureMatches: true,
+      );
+      expect(r.isValid, isFalse);
+      expect(r.reason, contains('not a newer version'));
+    });
+
+    test('ApkMetadata.fromMap parses native payload', () {
+      final ApkMetadata m = ApkMetadata.fromMap(<Object?, Object?>{
+        'packageName': 'com.sangpyi.domainextractor',
+        'versionCode': 5,
+        'versionName': '1.0.4',
+        'certSha256': 'aa',
+        'installedCertSha256': 'aa',
+        'signatureMatches': true,
+      });
+      expect(m.packageName, 'com.sangpyi.domainextractor');
+      expect(m.versionCode, 5);
+      expect(m.signatureMatches, isTrue);
     });
   });
 }

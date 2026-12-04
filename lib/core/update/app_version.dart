@@ -66,4 +66,7 @@ class InstalledInfo {
   }
 
   AppVersion get parsedVersion => AppVersion.parse(version);
+
+  /// The installed versionCode (build number) as an int, or 0 if unparseable.
+  int get parsedBuildNumber => int.tryParse(buildNumber) ?? 0;
 }
