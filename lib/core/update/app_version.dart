@@ -67,6 +67,22 @@ class InstalledInfo {
 
   AppVersion get parsedVersion => AppVersion.parse(version);
 
-  /// The installed versionCode (build number) as an int, or 0 if unparseable.
-  int get parsedBuildNumber => int.tryParse(buildNumber) ?? 0;
+  /// The installed versionCode (build number) as an int.
+  ///
+  /// Returns `null` when the build number is missing or not a valid integer —
+  /// callers must NOT silently treat an invalid value as zero.
+  int? get parsedBuildNumberOrNull {
+    final int? parsed = int.tryParse(buildNumber.trim());
+    return parsed;
+  }
+
+  /// Convenience accessor defaulting an invalid/unparseable build number to `0`.
+  /// Prefer [parsedBuildNumberOrNull] when an invalid value must be detected.
+  int get parsedBuildNumber => parsedBuildNumberOrNull ?? 0;
+
+  /// True when the build number is a valid positive integer.
+  bool get hasValidBuildNumber {
+    final int? v = parsedBuildNumberOrNull;
+    return v != null && v > 0;
+  }
 }

@@ -21,7 +21,8 @@ class _UpdateScreenState extends State<UpdateScreen> {
   @override
   void initState() {
     super.initState();
-    widget.manager.loadInstalledInfo();
+    // Always perform a fresh check when the screen opens.
+    widget.manager.checkForUpdates();
   }
 
   @override
@@ -37,9 +38,11 @@ class _UpdateScreenState extends State<UpdateScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  _buildHeader(context),
-                  const SizedBox(height: 20),
+                  _buildVersionsCard(context),
+                  const SizedBox(height: 16),
                   _buildBody(context),
+                  const SizedBox(height: 16),
+                  _buildCheckButton(context),
                 ],
               ),
             );
@@ -49,25 +52,35 @@ class _UpdateScreenState extends State<UpdateScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  /// Installed + latest version/build summary.
+  Widget _buildVersionsCard(BuildContext context) {
     final InstalledInfo? installed = widget.manager.installed;
+    final UpdateManifest? manifest = widget.manager.manifest;
     return GlassCard(
       padding: const EdgeInsets.all(20),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            'Current Version',
-            style: Theme.of(context).textTheme.labelMedium,
+          Expanded(
+            child: _VersionColumn(
+              label: 'Installed',
+              version: installed?.version ?? '—',
+              buildNumber: installed?.buildNumber,
+              accent: AppColors.neonCyan,
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            installed != null
-                ? installed.version
-                : widget.manager.installed?.version ?? '—',
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              color: AppColors.neonCyan,
-              fontWeight: FontWeight.w800,
+          Container(
+            width: 1,
+            height: 56,
+            color: AppColors.glassBorder,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+          ),
+          Expanded(
+            child: _VersionColumn(
+              label: 'Latest',
+              version: manifest?.versionName ?? '—',
+              buildNumber: manifest != null ? '${manifest.versionCode}' : null,
+              accent: AppColors.violetAccent,
             ),
           ),
         ],
@@ -80,23 +93,31 @@ class _UpdateScreenState extends State<UpdateScreen> {
 
     switch (m.phase) {
       case UpdatePhase.idle:
-        // Nothing checked yet.
-        return _info(
-          context,
-          'Check for updates to see if a new version is available.',
-        );
-
       case UpdatePhase.checking:
         return const _ProgressRow(message: 'Checking for updates…');
 
       case UpdatePhase.upToDate:
-        return _info(context, 'You are on the latest version.');
+        return _infoCard(
+          context,
+          title: _isInstalledNewerThanLatest(m)
+              ? 'You are ahead of the latest release'
+              : 'You are on the latest version',
+          message: m.installed != null
+              ? 'Installed ${m.installed!.version} '
+                    '(build ${m.installed!.buildNumber}).'
+              : 'Your app is up to date.',
+          accent: AppColors.success,
+          icon: Icons.check_circle_rounded,
+        );
 
       case UpdatePhase.updateAvailable:
         return _buildAvailable(context);
 
       case UpdatePhase.downloading:
         return _buildDownloading(context);
+
+      case UpdatePhase.verifying:
+        return const _ProgressRow(message: 'Verifying APK…');
 
       case UpdatePhase.readyToInstall:
         return _buildReady(context);
@@ -106,10 +127,43 @@ class _UpdateScreenState extends State<UpdateScreen> {
     }
   }
 
-  Widget _info(BuildContext context, String message) {
+  /// True when the installed build number is greater than the latest published
+  /// one (e.g. a locally built/newer version than the public release).
+  bool _isInstalledNewerThanLatest(UpdateManager m) {
+    final InstalledInfo? inst = m.installed;
+    final UpdateManifest? manifest = m.manifest;
+    if (inst == null || manifest == null) return false;
+    final int? code = inst.parsedBuildNumberOrNull;
+    if (code == null) return false;
+    return code > manifest.versionCode;
+  }
+
+  Widget _infoCard(
+    BuildContext context, {
+    required String title,
+    required String message,
+    required Color accent,
+    required IconData icon,
+  }) {
     return GlassCard(
       padding: const EdgeInsets.all(20),
-      child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(icon, color: accent, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(message, style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -120,14 +174,24 @@ class _UpdateScreenState extends State<UpdateScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            'Update Available',
-            style: Theme.of(context).textTheme.titleLarge,
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.system_update_rounded,
+                color: AppColors.neonCyan,
+                size: 22,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Update Available',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ],
           ),
           if (m != null) ...<Widget>[
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Text(
-              'Latest: ${m.versionName}',
+              'Latest: ${m.versionName} (build ${m.versionCode})',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             if (m.releaseNotes.isNotEmpty) ...<Widget>[
@@ -193,7 +257,6 @@ class _UpdateScreenState extends State<UpdateScreen> {
             icon: Icons.system_update_rounded,
             onPressed: () {
               widget.manager.install();
-              // Show guidance about the "Unknown apps" setting if needed.
               _maybeShowInstallPermissionHelp();
             },
           ),
@@ -208,10 +271,20 @@ class _UpdateScreenState extends State<UpdateScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            'Update Failed',
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(color: AppColors.error),
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.error_outline_rounded,
+                color: AppColors.error,
+                size: 22,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Update Check Failed',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(color: AppColors.error),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
@@ -229,6 +302,41 @@ class _UpdateScreenState extends State<UpdateScreen> {
     );
   }
 
+  Widget _buildCheckButton(BuildContext context) {
+    final UpdateManager m = widget.manager;
+    final bool busy =
+        m.phase == UpdatePhase.checking ||
+        m.phase == UpdatePhase.downloading ||
+        m.phase == UpdatePhase.verifying;
+    final DateTime? last = m.lastChecked;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        OutlinedButton.icon(
+          onPressed: busy ? null : () => m.checkForUpdates(),
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: const Text('Check for Updates'),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+        ),
+        if (last != null) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            'Last checked: ${_formatLastChecked(last)}',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _formatLastChecked(DateTime t) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+  }
+
   Future<void> _maybeShowInstallPermissionHelp() async {
     final bool can = await widget.manager.canRequestInstall();
     if (can || !mounted) return;
@@ -240,6 +348,42 @@ class _UpdateScreenState extends State<UpdateScreen> {
           'Android settings, then tap Install again.',
         ),
       ),
+    );
+  }
+}
+
+/// A labelled version + build column used in the summary card.
+class _VersionColumn extends StatelessWidget {
+  const _VersionColumn({
+    required this.label,
+    required this.version,
+    required this.buildNumber,
+    required this.accent,
+  });
+
+  final String label;
+  final String version;
+  final String? buildNumber;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+        const SizedBox(height: 4),
+        Text(
+          version,
+          style: Theme.of(context).textTheme.headlineMedium
+              ?.copyWith(color: accent, fontWeight: FontWeight.w800),
+        ),
+        if (buildNumber != null)
+          Text(
+            'Build $buildNumber',
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+      ],
     );
   }
 }

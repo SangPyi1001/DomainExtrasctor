@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/update/app_version.dart';
 import '../../../core/update/update_manager.dart';
 import '../../../shared/state/theme_controller.dart';
 import '../../update/presentation/update_screen.dart';
@@ -11,7 +12,7 @@ import 'widgets/settings_group.dart';
 ///
 /// Provides appearance (theme) selection, app information, and a manual
 /// check-for-updates entry point.
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.themeController,
@@ -22,11 +23,29 @@ class SettingsScreen extends StatelessWidget {
   final UpdateManager updateManager;
 
   @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    widget.updateManager.loadInstalledInfo();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: ListenableBuilder(
-        listenable: themeController,
+        listenable: Listenable.merge(<Listenable>[
+          widget.themeController,
+          widget.updateManager,
+        ]),
         builder: (BuildContext context, Widget? child) {
+          final InstalledInfo? installed = widget.updateManager.installed;
+          final String? updateStatus = widget.updateManager.updateAvailable
+              ? 'Update available'
+              : null;
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             child: Column(
@@ -49,24 +68,27 @@ class SettingsScreen extends StatelessWidget {
                       icon: Icons.brightness_auto_rounded,
                       label: 'System',
                       value: ThemeMode.system,
-                      selected: themeController.mode == ThemeMode.system,
-                      onTap: () => themeController.setMode(ThemeMode.system),
+                      selected: widget.themeController.mode == ThemeMode.system,
+                      onTap: () =>
+                          widget.themeController.setMode(ThemeMode.system),
                     ),
                     _divider,
                     _AppearanceTile(
                       icon: Icons.light_mode_rounded,
                       label: 'Light',
                       value: ThemeMode.light,
-                      selected: themeController.mode == ThemeMode.light,
-                      onTap: () => themeController.setMode(ThemeMode.light),
+                      selected: widget.themeController.mode == ThemeMode.light,
+                      onTap: () =>
+                          widget.themeController.setMode(ThemeMode.light),
                     ),
                     _divider,
                     _AppearanceTile(
                       icon: Icons.dark_mode_rounded,
                       label: 'Dark',
                       value: ThemeMode.dark,
-                      selected: themeController.mode == ThemeMode.dark,
-                      onTap: () => themeController.setMode(ThemeMode.dark),
+                      selected: widget.themeController.mode == ThemeMode.dark,
+                      onTap: () =>
+                          widget.themeController.setMode(ThemeMode.dark),
                     ),
                   ],
                 ),
@@ -85,7 +107,7 @@ class SettingsScreen extends StatelessWidget {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (BuildContext context) =>
-                                UpdateScreen(manager: updateManager),
+                                UpdateScreen(manager: widget.updateManager),
                           ),
                         );
                       },
@@ -102,11 +124,21 @@ class SettingsScreen extends StatelessWidget {
                       value: AppConstants.appName,
                     ),
                     _divider,
-                    const _InfoTile(
+                    _InfoTile(
                       icon: Icons.code_rounded,
-                      label: 'Version',
-                      value: '1.0.0',
+                      label: 'Installed version',
+                      value: installed?.version ?? '—',
                     ),
+                    _divider,
+                    _InfoTile(
+                      icon: Icons.numbers_rounded,
+                      label: 'Build number',
+                      value: installed?.buildNumber ?? '—',
+                    ),
+                    if (updateStatus != null) ...<Widget>[
+                      _divider,
+                      _UpdateStatusTile(status: updateStatus),
+                    ],
                     _divider,
                     const _InfoTile(
                       icon: Icons.description_outlined,
@@ -152,6 +184,41 @@ class _AppearanceTile extends StatelessWidget {
           ? const Icon(Icons.check_circle_rounded, color: AppColors.neonCyan)
           : const Icon(Icons.circle_outlined, color: AppColors.textTertiary),
       onTap: onTap,
+    );
+  }
+}
+
+/// An informational tile showing the current OTA update status with a coloured
+/// indicator badge.
+class _UpdateStatusTile extends StatelessWidget {
+  const _UpdateStatusTile({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(
+        Icons.system_update_alt_rounded,
+        size: 22,
+        color: AppColors.neonCyan,
+      ),
+      title: const Text('Update status'),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.neonCyan.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          status,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: AppColors.neonCyan,
+          ),
+        ),
+      ),
     );
   }
 }

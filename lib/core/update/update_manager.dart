@@ -18,6 +18,7 @@ enum UpdatePhase {
   upToDate,
   updateAvailable,
   downloading,
+  verifying,
   readyToInstall,
   error,
 }
@@ -25,23 +26,27 @@ enum UpdatePhase {
 /// Central coordinator for the OTA update workflow.
 ///
 /// Checks a public `update.json` manifest (GitHub Raw), compares the manifest's
-/// versionCode with the installed app's, downloads the APK with progress, then
-/// verifies SHA-256 + native APK metadata/signing before installation.
+/// integer versionCode with the installed app's, downloads the APK with
+/// progress, then verifies SHA-256 + native APK metadata/signing before
+/// installation. Guards against overlapping checks/operations.
 class UpdateManager extends ChangeNotifier {
   UpdateManager({
     ManifestClient? client,
     ApkInstaller? installer,
     ApkVerifier? verifier,
+    Future<InstalledInfo> Function()? installedProvider,
     String expectedPackageName = 'com.sangpyi.domainextractor',
   }) : _client = client ?? ManifestClient(),
        _installer = installer ?? ApkInstaller(),
        _verifier = verifier ?? ApkVerifier(),
+       _installedProvider = installedProvider ?? InstalledInfo.load,
        // ignore: prefer_initializing_formals
        _expectedPackageName = expectedPackageName;
 
   final ManifestClient _client;
   final ApkInstaller _installer;
   final ApkVerifier _verifier;
+  final Future<InstalledInfo> Function() _installedProvider;
   final String _expectedPackageName;
 
   UpdatePhase _phase = UpdatePhase.idle;
@@ -67,24 +72,84 @@ class UpdateManager extends ChangeNotifier {
 
   bool get updateAvailable => _phase == UpdatePhase.updateAvailable;
 
-  /// Loads installed-app metadata (once).
+  /// True while a check is currently in-flight (guards against overlap).
+  bool _checking = false;
+
+  /// True while a download/verify operation is in-flight.
+  bool _downloading = false;
+
+  /// Loads installed-app metadata once, notifying listeners when first set.
   Future<void> loadInstalledInfo() async {
-    _installed ??= await InstalledInfo.load();
+    if (_installed != null) return;
+    final InstalledInfo info = await _installedProvider();
+    _installed = info;
+    notifyListeners();
   }
 
-  /// Fetches the manifest and decides whether an update is available.
+  /// Re-reads installed-app metadata from the platform and notifies listeners.
+  ///
+  /// Throws [UpdateException] if reading fails, so callers can surface an error
+  /// instead of silently reusing stale metadata.
+  Future<void> refreshInstalledInfo() async {
+    final InstalledInfo info;
+    try {
+      info = await _installedProvider();
+    } catch (_) {
+      throw const UpdateException(
+        'Could not read the installed app version. Please try again.',
+      );
+    }
+    final bool changed =
+        info.version != _installed?.version ||
+        info.buildNumber != _installed?.buildNumber;
+    _installed = info;
+    if (changed) {
+      notifyListeners();
+    }
+  }
+
+  /// Loads installed info, then fetches a FRESH manifest and decides whether an
+  /// update is available. Guarded against overlapping checks and against
+  /// interrupting an in-flight download/verification.
   Future<void> checkForUpdates() async {
+    if (_checking) return; // Ignore overlapping checks.
+    if (_downloading) return; // Do not interrupt a download/verify/install.
+    if (_phase == UpdatePhase.readyToInstall) {
+      // Preserve a verified, installable APK across navigation; do not clobber it.
+      return;
+    }
+
+    _checking = true;
     _setPhase(UpdatePhase.checking);
     _error = null;
+    _manifest = null; // Explicitly mark stale during checking.
 
     try {
-      await loadInstalledInfo();
+      await refreshInstalledInfo(); // package_info_plus may cache internally.
       final UpdateManifest manifest = await _client.fetch();
-      _lastChecked = DateTime.now();
       _manifest = manifest;
 
-      final int installedCode = _installed?.parsedBuildNumber ?? 0;
-      if (manifest.isNewerThan(installedCode)) {
+      final InstalledInfo? inst = _installed;
+      if (inst == null || !inst.hasValidBuildNumber) {
+        _error = 'Could not determine the installed version. Please try again.';
+        _setPhase(UpdatePhase.error);
+        return;
+      }
+
+      final int installedCode = inst.parsedBuildNumber;
+      final bool newer = manifest.isNewerThan(installedCode);
+
+      if (kDebugMode) {
+        debugPrint(
+          'OTA check: installed=${inst.version}+${inst.buildNumber} '
+          '(code $installedCode) manifest=${manifest.versionName}+${manifest.versionCode} '
+          '-> ${newer ? 'UPDATE_AVAILABLE' : 'UP_TO_DATE'}',
+        );
+      }
+
+      // Set lastChecked only once a successful decision has been reached.
+      _lastChecked = DateTime.now();
+      if (newer) {
         _setPhase(UpdatePhase.updateAvailable);
       } else {
         _setPhase(UpdatePhase.upToDate);
@@ -96,14 +161,19 @@ class UpdateManager extends ChangeNotifier {
       _error =
           'Could not check for updates. Check your connection and try again.';
       _setPhase(UpdatePhase.error);
+    } finally {
+      _checking = false;
     }
   }
 
-  /// Downloads and verifies the APK, transitioning to [UpdatePhase.readyToInstall].
+  /// Downloads and verifies the APK, transitioning through
+  /// [UpdatePhase.downloading] -> [UpdatePhase.verifying] -> [UpdatePhase.readyToInstall].
   Future<void> download() async {
     final UpdateManifest? manifest = _manifest;
-    if (manifest == null) return;
+    if (manifest == null || _downloading) return;
 
+    _downloading = true;
+    _apkPath = null; // Any stale path from a previous attempt is invalid now.
     _setPhase(UpdatePhase.downloading);
     _error = null;
     _progress = 0;
@@ -125,6 +195,8 @@ class UpdateManager extends ChangeNotifier {
         );
       }
 
+      _setPhase(UpdatePhase.verifying);
+
       final Directory dir = await getApplicationDocumentsDirectory();
       final String path = p.join(dir.path, 'domain_extractor_update.apk');
       final File file = File(path);
@@ -136,8 +208,11 @@ class UpdateManager extends ChangeNotifier {
       _apkPath = path;
       _setPhase(UpdatePhase.readyToInstall);
     } catch (e) {
+      _apkPath = null; // Do not reuse a stale/partial path after failure.
       _error = e is UpdateException ? e.message : 'Download failed.';
       _setPhase(UpdatePhase.error);
+    } finally {
+      _downloading = false;
     }
   }
 
@@ -175,9 +250,12 @@ class UpdateManager extends ChangeNotifier {
   }
 
   /// Launches the Android installer for the downloaded APK.
+  ///
+  /// Only a successfully verified APK (phase == readyToInstall) can be
+  /// installed, preventing accidental installation of a stale/partial file.
   Future<void> install() async {
     final String? path = _apkPath;
-    if (path == null) return;
+    if (path == null || _phase != UpdatePhase.readyToInstall) return;
     await _installer.install(path);
   }
 
