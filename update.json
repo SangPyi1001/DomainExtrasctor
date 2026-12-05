@@ -1,7 +1,7 @@
 {
-  "versionName": "1.0.5",
-  "versionCode": 6,
-  "releaseNotes": "Domain Extractor v1.0.5.\n\n- Fixed OTA Install Update button.\n- Fixed FileProvider APK path.\n- Improved Android installation permission flow.\n- Added automatic permission rechecking.\n- Improved APK security verification.\n- 142 automated tests passed.",
-  "apkUrl": "https://github.com/SangPyi1001/DomainExtrasctor/releases/download/v1.0.5/Domain-Extractor-v1.0.5-release-corrected.apk",
-  "sha256": "00161a3159a5ed186cc7150af4daeb82c1e8431105ce239cfdec7bdb4d44a25b"
+  "versionName": "1.0.6",
+  "versionCode": 7,
+  "releaseNotes": "Domain Extractor v1.0.6.\n\n- End-to-end OTA installation validation.\n- Improved Android installation permission flow retained.\n- FileProvider installation correction retained.\n- APK integrity and signing certificate verification retained.\n- 142 automated tests passed.",
+  "apkUrl": "https://github.com/SangPyi1001/DomainExtrasctor/releases/download/v1.0.6/Domain-Extractor-v1.0.6-release.apk",
+  "sha256": "6844bd7c6d0baf148022379d078f2d254e2e2b628e2f3debe1242d40da881b54"
 }
