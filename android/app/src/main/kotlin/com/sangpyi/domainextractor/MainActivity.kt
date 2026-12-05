@@ -31,6 +31,9 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "canRequestInstall" -> result.success(canRequestPackageInstalls())
+                "openInstallSettings" -> {
+                    openInstallSettings(result)
+                }
                 "verifyApk" -> {
                     val path = call.argument<String>("path")
                     if (path == null) {
@@ -49,6 +52,23 @@ class MainActivity : FlutterActivity() {
             packageManager.canRequestPackageInstalls()
         } else {
             true
+        }
+    }
+
+    /**
+     * Opens the system "Install unknown apps" settings screen for this
+     * application using the package-scoped URI (never grants silently).
+     */
+    private fun openInstallSettings(result: MethodChannel.Result) {
+        runCatching {
+            val intent = Intent(
+                android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName"),
+            )
+            startActivity(intent)
+            result.success(true)
+        }.onFailure { e ->
+            result.error("SETTINGS_FAILED", e.message, null)
         }
     }
 
@@ -149,6 +169,14 @@ class MainActivity : FlutterActivity() {
 
     private fun installApk(path: String, result: MethodChannel.Result) {
         runCatching {
+            if (!canRequestPackageInstalls()) {
+                result.error(
+                    "PERMISSION_DENIED",
+                    "Install from this source is not allowed",
+                    null,
+                )
+                return
+            }
             val apkFile = File(path)
             if (!apkFile.exists()) {
                 result.error("NOT_FOUND", "APK file not found", null)

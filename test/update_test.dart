@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:domainextractor/core/update/apk_installer.dart';
 import 'package:domainextractor/core/update/apk_verifier.dart';
 import 'package:domainextractor/core/update/app_version.dart';
 import 'package:domainextractor/core/update/checksum.dart';
@@ -443,7 +444,34 @@ void main() {
       await m.install();
       expect(m.phase, isNot(UpdatePhase.readyToInstall));
     });
+
+    test(
+      'isInstalling flag starts false and stays false after no-op',
+      () async {
+        final _FakeInstaller installer = _FakeInstaller();
+        final UpdateManager m = UpdateManager(
+          client: _FakeManifestClient(manifest),
+          installer: installer,
+          installedProvider: () async =>
+              const InstalledInfo(version: '1.0.1', buildNumber: '2'),
+        );
+        expect(m.isInstalling, isFalse);
+        await m.install(); // no-op (not ready)
+        expect(m.isInstalling, isFalse);
+        expect(installer.installCalls, 0);
+      },
+    );
   });
+}
+
+/// A controllable fake [ApkInstaller] for installation-flow tests.
+class _FakeInstaller extends ApkInstaller {
+  int installCalls = 0;
+
+  @override
+  Future<void> install(String path) async {
+    installCalls++;
+  }
 }
 
 /// A manifest client whose fetch blocks until [release] is called, to test

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/update/apk_installer.dart';
 import '../../../core/update/app_version.dart';
 import '../../../core/update/update_manager.dart';
 import '../../../core/update/update_manifest.dart';
@@ -17,12 +18,34 @@ class UpdateScreen extends StatefulWidget {
   State<UpdateScreen> createState() => _UpdateScreenState();
 }
 
-class _UpdateScreenState extends State<UpdateScreen> {
+class _UpdateScreenState extends State<UpdateScreen>
+    with WidgetsBindingObserver {
+  /// UI-level guard to prevent duplicate permission dialogs / install taps.
+  bool _uiBusy = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Always perform a fresh check when the screen opens.
     widget.manager.checkForUpdates();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // When returning to the app (e.g. after opening the "unknown apps"
+    // settings screen), recheck permission + installed info so the UI reflects
+    // the newly granted/denied state without losing the verified APK.
+    if (state == AppLifecycleState.resumed) {
+      widget.manager.refreshInstalledInfo();
+      widget.manager.refreshInstallPermission();
+    }
   }
 
   @override
@@ -251,14 +274,14 @@ class _UpdateScreenState extends State<UpdateScreen> {
             'The update has been downloaded and verified.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
+          const SizedBox(height: 8),
+          _PermissionStatus(manager: widget.manager),
           const SizedBox(height: 20),
           GradientButton(
-            label: 'Install Update',
+            label: widget.manager.isInstalling ? 'Starting…' : 'Install Update',
             icon: Icons.system_update_rounded,
-            onPressed: () {
-              widget.manager.install();
-              _maybeShowInstallPermissionHelp();
-            },
+            isLoading: widget.manager.isInstalling,
+            onPressed: widget.manager.isInstalling ? null : _handleInstall,
           ),
         ],
       ),
@@ -337,17 +360,135 @@ class _UpdateScreenState extends State<UpdateScreen> {
     return '${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
   }
 
-  Future<void> _maybeShowInstallPermissionHelp() async {
-    final bool can = await widget.manager.canRequestInstall();
-    if (can || !mounted) return;
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'To install this update, allow "Install from this source" in your '
-          'Android settings, then tap Install again.',
+  Future<void> _handleInstall() async {
+    if (_uiBusy) return; // Acquire UI guard before any await.
+    _uiBusy = true;
+    try {
+      // Check permission first; if not granted, offer to open settings.
+      await widget.manager.refreshInstallPermission();
+      final InstallPermission p = widget.manager.installPermission!;
+      if (!mounted) return;
+      if (p == InstallPermission.denied) {
+        final bool openSettings = await _showPermissionDialog();
+        if (openSettings && mounted) {
+          try {
+            await widget.manager.openInstallSettings();
+          } catch (_) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Could not open settings. Please open it manually.',
+                ),
+              ),
+            );
+          }
+        }
+        return; // User must grant permission and tap Install again.
+      } else if (p == InstallPermission.checkFailed) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Could not check installation permission. Please retry.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+
+      // Proceed with installation, awaiting and catching failures.
+      try {
+        await widget.manager.install();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(e.toString())));
+        }
+      }
+    } finally {
+      _uiBusy = false;
+    }
+  }
+
+  /// Shows a dialog asking the user to grant "install unknown apps" permission.
+  /// Returns true when they choose to open settings.
+  Future<bool> _showPermissionDialog() async {
+    final bool? open = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Installation Permission'),
+          content: const Text(
+            'To install updates, allow "Install from this source" for '
+            'Domain Extractor in Android settings.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Grant Permission'),
+            ),
+          ],
+        );
+      },
+    );
+    return open ?? false;
+  }
+}
+
+/// Displays the current install-permission state as a colored badge.
+class _PermissionStatus extends StatelessWidget {
+  const _PermissionStatus({required this.manager});
+
+  final UpdateManager manager;
+
+  @override
+  Widget build(BuildContext context) {
+    final InstallPermission? p = manager.installPermission;
+    final (String text, Color color, IconData icon) value;
+    switch (p) {
+      case InstallPermission.granted:
+        value = (
+          'Permission Granted',
+          AppColors.success,
+          Icons.check_circle_rounded,
+        );
+      case InstallPermission.denied:
+        value = (
+          'Permission Required',
+          AppColors.warning,
+          Icons.warning_rounded,
+        );
+      case InstallPermission.checkFailed:
+        value = (
+          'Permission Check Failed',
+          AppColors.error,
+          Icons.error_outline_rounded,
+        );
+      default:
+        value = ('', Colors.transparent, Icons.circle);
+    }
+
+    if (p == null) return const SizedBox.shrink();
+
+    return Row(
+      children: <Widget>[
+        Icon(value.$3, color: value.$2, size: 18),
+        const SizedBox(width: 8),
+        Text(
+          value.$1,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: value.$2,
+          ),
         ),
-      ),
+      ],
     );
   }
 }

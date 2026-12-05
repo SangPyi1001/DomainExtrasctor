@@ -35,11 +35,13 @@ class UpdateManager extends ChangeNotifier {
     ApkInstaller? installer,
     ApkVerifier? verifier,
     Future<InstalledInfo> Function()? installedProvider,
+    Future<Directory> Function()? tempDirProvider,
     String expectedPackageName = 'com.sangpyi.domainextractor',
   }) : _client = client ?? ManifestClient(),
        _installer = installer ?? ApkInstaller(),
        _verifier = verifier ?? ApkVerifier(),
        _installedProvider = installedProvider ?? InstalledInfo.load,
+       _tempDirProvider = tempDirProvider ?? getTemporaryDirectory,
        // ignore: prefer_initializing_formals
        _expectedPackageName = expectedPackageName;
 
@@ -47,6 +49,7 @@ class UpdateManager extends ChangeNotifier {
   final ApkInstaller _installer;
   final ApkVerifier _verifier;
   final Future<InstalledInfo> Function() _installedProvider;
+  final Future<Directory> Function() _tempDirProvider;
   final String _expectedPackageName;
 
   UpdatePhase _phase = UpdatePhase.idle;
@@ -197,8 +200,14 @@ class UpdateManager extends ChangeNotifier {
 
       _setPhase(UpdatePhase.verifying);
 
-      final Directory dir = await getApplicationDocumentsDirectory();
-      final String path = p.join(dir.path, 'domain_extractor_update.apk');
+      // Write into a dedicated private CACHE subdirectory so the path matches
+      // the FileProvider <cache-path> root (Context.getCacheDir()). The
+      // documents directory resolves to app_flutter, which is NOT covered by
+      // any <files-path>/<cache-path> mapping and caused the installer to fail.
+      final Directory cacheDir = await _tempDirProvider();
+      final Directory apkDir = Directory(p.join(cacheDir.path, 'ota'));
+      await apkDir.create(recursive: true);
+      final String path = p.join(apkDir.path, 'domain_extractor_update.apk');
       final File file = File(path);
       await file.writeAsBytes(bytes, flush: true);
 
@@ -249,19 +258,103 @@ class UpdateManager extends ChangeNotifier {
     }
   }
 
+  /// True while a native install intent is being launched (prevents duplicates).
+  bool _installing = false;
+
+  /// The most recently observed install-permission state.
+  InstallPermission? _permission;
+
+  /// Exposed so the UI can disable the Install button while processing.
+  bool get isInstalling => _installing;
+
+  /// The current install-permission state (null until checked).
+  InstallPermission? get installPermission => _permission;
+
   /// Launches the Android installer for the downloaded APK.
   ///
   /// Only a successfully verified APK (phase == readyToInstall) can be
-  /// installed, preventing accidental installation of a stale/partial file.
+  /// installed. The duplicate-request guard is acquired BEFORE any await. The
+  /// APK is re-verified (file exists + SHA-256 + native metadata) before the
+  /// installer is launched. Throws [UpdateException] on failure.
   Future<void> install() async {
+    if (_installing) return; // Guard before any await.
     final String? path = _apkPath;
     if (path == null || _phase != UpdatePhase.readyToInstall) return;
-    await _installer.install(path);
+
+    _installing = true;
+    _error = null;
+    notifyListeners();
+    try {
+      // Refresh installed metadata so verification uses the latest versionCode.
+      await refreshInstalledInfo();
+
+      // Re-verify before launching: file exists, SHA-256, and native metadata.
+      final File file = File(path);
+      if (!await file.exists()) {
+        _apkPath = null;
+        _error = 'The update file is missing. Please download it again.';
+        _setPhase(UpdatePhase.error);
+        throw const UpdateException(
+          'The update file is missing. Please download it again.',
+        );
+      }
+      final List<int> bytes = await file.readAsBytes();
+      final UpdateManifest? manifest = _manifest;
+      if (manifest == null || !Checksum.verify(bytes, manifest.sha256)) {
+        _apkPath = null;
+        _error = 'The update file failed integrity verification. Please download it again.';
+        _setPhase(UpdatePhase.error);
+        throw const UpdateException(
+          'The update file failed integrity verification. Please download it again.',
+        );
+      }
+      await _verifyApkMetadata(path, manifest.versionCode);
+
+      // Permission check (distinguish denial vs platform failure).
+      final InstallPermission p = await _installer.checkInstallPermission();
+      _permission = p;
+      if (p != InstallPermission.granted) {
+        final String msg = p == InstallPermission.denied
+            ? 'Installation is not allowed. Enable "Install from this source" in settings and retry.'
+            : 'Could not check installation permission. Please try again.';
+        throw UpdateException(msg);
+      }
+
+      await _installer.install(path);
+      // Note: launching the intent is NOT the same as successful install — the
+      // user must still confirm; we make no success claim here.
+    } on UpdateException {
+      rethrow;
+    } on ApkInstallException catch (e) {
+      _error = e.message;
+      _permission = e.isPermissionDenied
+          ? InstallPermission.denied
+          : _permission;
+      throw UpdateException(e.message);
+    } catch (_) {
+      const String msg = 'Failed to start the installer.';
+      _error = msg;
+      throw const UpdateException(msg);
+    } finally {
+      _installing = false;
+      notifyListeners();
+    }
+  }
+
+  /// Rechecks and stores the current install-permission state, notifying
+  /// listeners. Safe to call on resume/retry.
+  Future<void> refreshInstallPermission() async {
+    final InstallPermission p = await _installer.checkInstallPermission();
+    _permission = p;
+    notifyListeners();
   }
 
   /// Returns whether the system "install unknown apps" setting needs to be
   /// enabled for this app.
   Future<bool> canRequestInstall() => _installer.canRequestInstall();
+
+  /// Opens the Android "Install unknown apps" settings for this app.
+  Future<void> openInstallSettings() => _installer.openInstallSettings();
 
   /// Resets transient state (keeps installed info + lastChecked).
   void reset() {

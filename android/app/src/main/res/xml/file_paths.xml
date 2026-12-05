@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <cache-path name="apk_cache" path="." />
-    <files-path name="apk_files" path="." />
-    <external-cache-path name="apk_external_cache" path="." />
-    <external-files-path name="apk_external_files" path="." />
+    <!-- Narrowly scoped: only the private cache "ota" subdirectory is exposed
+         to the installer. This matches getTemporaryDirectory()/getCacheDir(). -->
+    <cache-path name="ota_apk" path="ota/" />
 </paths>
